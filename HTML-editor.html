@@ -7,13 +7,11 @@
 <meta name="theme-color" content="#121212">
 <title>HTML editor · multi-file</title>
 <style>
-/* ══════════════ tokens ══════════════ */
 :root{
   --bg:#121212; --bg-1:#181818; --bg-2:#1e1e1e; --bg-3:#262626; --bg-4:#303030;
   --line:#2b2b2b; --line-2:#3a3a3a;
   --text:#e4e4e4; --muted:#8c8c8c;
   --accent:#3b82f6; --accent-2:#2563eb; --danger:#b91c1c; --warn:#fbbf24; --ok:#4ade80;
-  /* device safe areas (notch / home indicator / android nav bar) */
   --safe-t:env(safe-area-inset-top,0px);
   --safe-r:env(safe-area-inset-right,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
@@ -36,19 +34,16 @@ button{font-family:inherit;color:inherit}
 ::-webkit-scrollbar-thumb{background:#333;border-radius:10px;border:2px solid transparent;background-clip:content-box}
 ::-webkit-scrollbar-thumb:hover{background:#4a4a4a;border:2px solid transparent;background-clip:content-box}
 
-/* ══════════════ layout ══════════════ */
 .app{
   display:flex;width:100%;
   height:100vh;
   height:100dvh;
-  /* keeps everything clear of notches, home bars and android nav bars */
   padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
   background:var(--bg);
 }
 .main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 .hidden{display:none!important}
 
-/* ══════════════ sidebar ══════════════ */
 .sidebar{
   width:clamp(180px,20vw,260px);flex-shrink:0;
   background:var(--bg-1);border-right:1px solid var(--line);
@@ -109,7 +104,6 @@ button{font-family:inherit;color:inherit}
 .file-item .kebab:hover{background:#3a3a3a;color:#fff}
 @media(hover:none){.file-item .kebab{opacity:1}}
 
-/* ══════════════ buttons ══════════════ */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
   padding:.55rem .9rem;border-radius:.55rem;border:1px solid var(--line-2);
@@ -125,20 +119,18 @@ button{font-family:inherit;color:inherit}
 .btn-confirm:hover{background:linear-gradient(#585858,#4c4c4c);border-color:#666}
 .btn-confirm.danger{background:linear-gradient(#c62828,var(--danger));border-color:var(--danger)}
 .btn-confirm.danger:hover{background:linear-gradient(#dc2626,#991b1b)}
-
 .btn:disabled,.btn:disabled:hover{
   background:#1f1f1f;border-color:#2a2a2a;color:#585858;cursor:not-allowed;transform:none;
 }
 .btn-primary:disabled,.btn-primary:disabled:hover{background:#22303f;border-color:#22303f;color:#5d7791}
+.btn.active{background:linear-gradient(#2563eb,#1d4ed8);border-color:#1d4ed8;color:#fff}
 
-/* ══════════════ empty state ══════════════ */
 .empty-state{flex:1;display:flex;align-items:center;justify-content:center;padding:2rem;overflow:auto}
 .empty-inner{text-align:center;max-width:420px}
 .empty-icon{font-size:3.2rem;margin-bottom:1rem;opacity:.55}
 .empty-inner h2{font-size:1.35rem;font-weight:600;color:#ececec;margin-bottom:.5rem}
 .empty-inner p{font-size:.9rem;color:var(--muted);line-height:1.65}
 
-/* ══════════════ workspace ══════════════ */
 .workspace{flex:1;display:flex;flex-direction:column;min-height:0}
 .ws-toolbar{
   display:flex;align-items:center;justify-content:space-between;gap:.5rem;
@@ -163,6 +155,20 @@ button{font-family:inherit;color:inherit}
 .panel{display:none;flex:1;flex-direction:column;min-height:0}
 .panel.active{display:flex}
 
+.editor-container{
+  display:flex;flex:1;min-height:0;overflow:hidden;position:relative;
+  background:var(--bg);
+}
+.line-numbers{
+  flex-shrink:0;display:flex;flex-direction:column;
+  padding:1rem 0.5rem 1rem 0.75rem;
+  font-family:'Fira Code','Cascadia Code','JetBrains Mono','SF Mono',Consolas,monospace;
+  font-size:clamp(12.5px,1vw + 8px,14.5px);line-height:1.65;
+  color:#5a5a5a;text-align:right;user-select:none;
+  background:var(--bg-1);border-right:1px solid var(--line);
+  overflow:hidden;white-space:pre;
+  min-width:3.2em;
+}
 textarea{
   width:100%;flex:1;padding:1rem 1.25rem;
   font-family:'Fira Code','Cascadia Code','JetBrains Mono','SF Mono',Consolas,monospace;
@@ -171,6 +177,7 @@ textarea{
   tab-size:2;white-space:pre;overflow:auto;-webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;
 }
+textarea.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
 textarea::selection{background:var(--accent);color:#fff}
 textarea::placeholder{color:#555}
 
@@ -199,7 +206,6 @@ kbd{
 .save-status{color:var(--ok);font-weight:500}
 .save-status.warn{color:var(--warn)}
 
-/* ══════════════ mobile top bar ══════════════ */
 .mobile-bar{display:none}
 .icon-btn{
   width:2.4rem;height:2.4rem;border-radius:.55rem;border:1px solid transparent;background:transparent;
@@ -212,14 +218,12 @@ kbd{
   white-space:nowrap;flex:1;min-width:0;
 }
 
-/* ══════════════ scrim (mobile drawer backdrop) ══════════════ */
 .scrim{
   position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:850;
   opacity:0;pointer-events:none;transition:opacity .2s ease;
 }
 .scrim.show{opacity:1;pointer-events:auto}
 
-/* ══════════════ context menu ══════════════ */
 .ctx-menu{
   position:fixed;z-index:2000;background:var(--bg-3);border:1px solid var(--line-2);
   border-radius:.6rem;padding:.3rem;display:none;flex-direction:column;min-width:155px;
@@ -235,7 +239,6 @@ kbd{
 .ctx-menu button.danger{color:#f87171}
 .ctx-menu button.danger:hover{background:#3a2626}
 
-/* ══════════════ modal ══════════════ */
 .modal-overlay{
   position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;align-items:center;
   justify-content:center;z-index:3000;
@@ -257,7 +260,6 @@ kbd{
 .modal-input:focus{border-color:var(--accent)}
 .modal-actions{display:flex;justify-content:flex-end;gap:.5rem}
 
-/* ══════════════ toast ══════════════ */
 .toast-message{
   position:fixed;left:50%;bottom:calc(1.5rem + var(--safe-b));
   transform:translateX(-50%) translateY(6px);
@@ -271,9 +273,7 @@ kbd{
 
 .hidden-input{display:none}
 
-/* ══════════════ tablet / phone ══════════════ */
 @media(max-width:760px){
-  /* sidebar becomes an off-canvas drawer */
   .sidebar{
     position:fixed;top:0;bottom:0;left:0;z-index:900;
     width:min(82vw,300px);max-width:300px;
@@ -297,10 +297,10 @@ kbd{
   .tab-badge{max-width:70px}
   .filename{max-width:150px}
   .status-bar{padding:.4rem .7rem;font-size:.72rem}
-  /* 16px prevents iOS from zooming in when the editor is focused */
   textarea,.modal-input{font-size:16px}
   .empty-state{padding:1.25rem}
   .toast-message{font-size:.8rem;padding:.65rem 1.2rem}
+  .line-numbers{font-size:16px;padding:1rem 0.4rem 1rem 0.6rem}
 }
 @media(max-width:520px){
   .sidebar-actions{padding:.1rem .4rem .45rem;gap:.4rem}
@@ -322,7 +322,6 @@ kbd{
 <div class="scrim" id="scrim"></div>
 
 <div class="app">
-  <!-- ───────── SIDEBAR ───────── -->
   <aside class="sidebar" id="sidebar" aria-label="Files">
     <div class="sidebar-header">
       <span class="sidebar-title">Files</span>
@@ -344,16 +343,12 @@ kbd{
     <div class="file-list" id="fileList"></div>
   </aside>
 
-  <!-- ───────── MAIN ───────── -->
   <main class="main">
-
-    <!-- mobile-only bar: opens the file drawer -->
     <div class="mobile-bar">
       <button class="icon-btn" id="menuBtn" type="button" aria-label="Open file list">☰</button>
       <span class="mobile-title" id="mobileTitle">HTML editor</span>
     </div>
 
-    <!-- EMPTY STATE -->
     <div class="empty-state" id="emptyState">
       <div class="empty-inner">
         <div class="empty-icon">📝</div>
@@ -362,7 +357,6 @@ kbd{
       </div>
     </div>
 
-    <!-- WORKSPACE -->
     <div class="workspace hidden" id="workspace">
       <div class="ws-toolbar">
         <div class="tabs">
@@ -373,12 +367,18 @@ kbd{
             ▶️ Run <span class="run-dot" id="runDot"></span>
           </button>
         </div>
-        <button class="btn" id="downloadBtn" type="button" title="Download current file (Ctrl+S)">⬇️ Download</button>
+        <div style="display:flex;gap:.4rem;align-items:center">
+          <button class="btn" id="wrapBtn" type="button" title="Toggle soft wrap (prevent long lines)">↩️ Wrap</button>
+          <button class="btn" id="downloadBtn" type="button" title="Download current file (Ctrl+S)">⬇️ Download</button>
+        </div>
       </div>
 
       <div class="panels">
         <div class="panel active" id="panelEdit">
-          <textarea id="htmlEditor" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Write or paste HTML here…"></textarea>
+          <div class="editor-container" id="editorContainer">
+            <div class="line-numbers" id="lineNumbers">1</div>
+            <textarea id="htmlEditor" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Write or paste HTML here…"></textarea>
+          </div>
           <div class="status-bar">
             <div class="filename" id="filenameDisplay" title="Double-click to rename"></div>
             <div class="hint">
@@ -405,18 +405,15 @@ kbd{
         </div>
       </div>
     </div>
-
   </main>
 </div>
 
-<!-- CONTEXT MENU -->
 <div class="ctx-menu" id="ctxMenu">
   <button type="button" data-act="rename">✎ Rename</button>
   <button type="button" data-act="copy">⧉ Copy</button>
   <button type="button" data-act="delete" class="danger">🗑 Delete</button>
 </div>
 
-<!-- MODAL -->
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal" role="dialog" aria-modal="true">
     <h3 class="modal-title" id="modalTitle"></h3>
@@ -444,10 +441,11 @@ ctxMenu=$('ctxMenu'),modalOverlay=$('modalOverlay'),modalTitle=$('modalTitle'),m
 modalInput=$('modalInput'),modalCancel=$('modalCancel'),modalConfirm=$('modalConfirm'),
 editorStatusEl=$('editorStatus'),
 sidebar=$('sidebar'),collapseBtn=$('collapseBtn'),
-scrim=$('scrim'),menuBtn=$('menuBtn'),mobileTitle=$('mobileTitle');
+scrim=$('scrim'),menuBtn=$('menuBtn'),mobileTitle=$('mobileTitle'),
+lineNumbers=$('lineNumbers'),editorContainer=$('editorContainer'),wrapBtn=$('wrapBtn');
 
 const COLORS=['#ef4444','#f97316','#eab308','#22c55e','#3b82f6','#a855f7'];
-const MAX=6,FK='html_editor_files_v3',AK='html_editor_active_file_v3',CK='html_editor_sidebar_v3';
+const MAX=6,FK='html_editor_files_v3',AK='html_editor_active_file_v3',CK='html_editor_sidebar_v3',WK='html_editor_wrap_v3';
 const MOBILE_MQ=window.matchMedia('(max-width:760px)');
 const DEF=`<!DOCTYPE html>
 <html>
@@ -466,10 +464,10 @@ const DEF=`<!DOCTYPE html>
 </html>`;
 
 let files=[],activeId=null,page='edit',saveTimer=null,modalCb=null,toastTimer=null,ctxFileId=null;
-let sidebarCollapsed=false;
+let sidebarCollapsed=false,wrapEnabled=false;
 try{sidebarCollapsed=localStorage.getItem(CK)==='1'}catch(e){}
+try{wrapEnabled=localStorage.getItem(WK)==='1'}catch(e){}
 
-/* ─────────── helpers ─────────── */
 const isMobile=()=>MOBILE_MQ.matches;
 const toastMsg=m=>{
   toast.textContent=m;toast.classList.add('show');
@@ -479,9 +477,23 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const cur=()=>files.find(f=>f.id===activeId)||null;
 const byId=id=>files.find(f=>f.id===id)||null;
 
+function updateLineNumbers(){
+  const v=editor.value;
+  const count=v.split('\n').length;
+  let nums='';
+  for(let i=1;i<=count;i++) nums+=i+(i<count?'\n':'');
+  lineNumbers.textContent=nums;
+  syncLineScroll();
+}
+
+function syncLineScroll(){
+  lineNumbers.scrollTop=editor.scrollTop;
+}
+
 function stats(){
   const v=editor.value;
   charCount.textContent=`${v.length} chars · ${v.split('\n').length} lines`;
+  updateLineNumbers();
 }
 
 function setStatus(text,unsaved){
@@ -513,13 +525,19 @@ function setLabel(el,f){
   t.textContent=f.name;el.appendChild(t);
 }
 
-/* ─────────── sidebar / drawer ─────────── */
+function applyWrap(){
+  editor.classList.toggle('wrap',wrapEnabled);
+  wrapBtn.classList.toggle('active',wrapEnabled);
+  wrapBtn.title=wrapEnabled?'Disable soft wrap':'Enable soft wrap (prevent long lines)';
+  try{localStorage.setItem(WK,wrapEnabled?'1':'0')}catch(e){}
+  syncLineScroll();
+}
+
 function openDrawer(){sidebar.classList.add('mobile-open');scrim.classList.add('show')}
 function closeDrawer(){sidebar.classList.remove('mobile-open');scrim.classList.remove('show')}
 
 function applySidebar(){
   const mob=isMobile();
-  /* the rail-collapse mode is desktop-only; on phones the drawer is used */
   sidebar.classList.toggle('collapsed',!mob&&sidebarCollapsed);
   if(mob){
     collapseBtn.innerHTML='✕';
@@ -554,7 +572,6 @@ window.addEventListener('resize',()=>{
   }
 });
 
-/* ─────────── rendering ─────────── */
 function updateView(){
   const has=files.length>0;
   emptyState.classList.toggle('hidden',has);
@@ -621,6 +638,7 @@ function syncUI(){
     runDot.style.display='none';
     mobileTitle.textContent='HTML editor';
     setStatus('saved',false);
+    updateLineNumbers();
     return;
   }
   if(editor.value!==f.content)editor.value=f.content;
@@ -639,7 +657,6 @@ function applyPage(){
   panelRun.classList.toggle('active',page==='run');
 }
 
-/* ─────────── persistence ─────────── */
 function saveAll(){
   try{
     const a=cur();
@@ -659,7 +676,6 @@ function saveAll(){
   }
 }
 
-/* last-chance save when the tab is hidden / closed */
 function flush(){
   const f=cur();
   if(f&&editor.value!==f.content)f.content=editor.value;
@@ -690,7 +706,6 @@ function load(){
   }catch(e){console.warn('load failed:',e);return false}
 }
 
-/* ─────────── file operations ─────────── */
 function createFile(name,content){
   if(files.length>=MAX){toastMsg('Maximum '+MAX+' files allowed');return null}
   const f={id:uid(),name:uniqName(name),content:typeof content==='string'?content:DEF,color:colorIdx(),unsaved:false};
@@ -729,7 +744,6 @@ function deleteFile(id){
   else runDot.style.display='none';
 }
 
-/* ─────────── preview ─────────── */
 function run(silent){
   const f=cur();if(!f)return;
   f.content=editor.value;
@@ -768,7 +782,6 @@ function onChange(){
   f.content=editor.value;
   if(!f.unsaved){
     f.unsaved=true;
-    /* update just this row's indicator instead of re-rendering the whole list */
     const item=fileList.querySelector('.file-item[data-id="'+f.id+'"]');
     if(item&&!item.querySelector('.unsaved')){
       const u=document.createElement('span');
@@ -783,7 +796,6 @@ function onChange(){
   clearTimeout(saveTimer);saveTimer=setTimeout(saveAll,800);
 }
 
-/* ─────────── import ─────────── */
 function importFiles(list){
   const arr=Array.from(list);
   if(!arr.length)return;
@@ -810,7 +822,6 @@ function importFiles(list){
   fileInput.value='';
 }
 
-/* ─────────── modal ─────────── */
 function openModal(o){
   modalTitle.textContent=o.title||'';
   modalMessage.textContent=o.message||'';
@@ -825,7 +836,6 @@ function openModal(o){
 }
 function closeModal(){modalOverlay.classList.remove('show');modalCb=null}
 
-/* ─────────── rename / copy / delete ─────────── */
 function requestRename(id){
   const f=byId(id);if(!f)return;
   openModal({
@@ -864,7 +874,6 @@ function requestDelete(id){
   });
 }
 
-/* ─────────── context menu ─────────── */
 function showCtx(anchor,id){
   ctxFileId=id;
   ctxMenu.classList.add('open');
@@ -892,10 +901,14 @@ ctxMenu.querySelectorAll('[data-act]').forEach(b=>{
   });
 });
 
-/* ─────────── events ─────────── */
 importBtn.addEventListener('click',()=>{if(!importBtn.disabled)fileInput.click()});
 fileInput.addEventListener('change',e=>{if(e.target.files.length)importFiles(e.target.files)});
 downloadBtn.addEventListener('click',download);
+wrapBtn.addEventListener('click',()=>{
+  wrapEnabled=!wrapEnabled;
+  applyWrap();
+  toastMsg(wrapEnabled?'↩️ Soft wrap enabled':'↩️ Soft wrap disabled');
+});
 
 newFileBtn.addEventListener('click',()=>{
   if(newFileBtn.disabled)return;
@@ -906,7 +919,17 @@ tabEdit.addEventListener('click',()=>switchPage('edit'));
 tabRun.addEventListener('click',()=>switchPage('run'));
 editor.addEventListener('input',onChange);
 
-/* Tab / Shift+Tab indentation */
+editor.addEventListener('scroll',syncLineScroll);
+
+let scrollSyncPending=false;
+new ResizeObserver(()=>{
+  if(scrollSyncPending)return;
+  scrollSyncPending=true;
+  requestAnimationFrame(()=>{syncLineScroll();scrollSyncPending=false});
+}).observe(editor);
+
+window.addEventListener('resize',syncLineScroll);
+
 editor.addEventListener('keydown',e=>{
   if(e.key!=='Tab')return;
   e.preventDefault();
@@ -921,7 +944,6 @@ editor.addEventListener('keydown',e=>{
   onChange();
 });
 
-/* Drag & drop */
 editor.addEventListener('dragover',e=>{e.preventDefault();editor.style.outline='2px dashed #3b82f6';editor.style.outlineOffset='-2px'});
 editor.addEventListener('dragleave',()=>{editor.style.outline='none'});
 editor.addEventListener('drop',e=>{
@@ -962,9 +984,9 @@ modalConfirm.addEventListener('click',()=>{
 modalOverlay.addEventListener('click',e=>{if(e.target===modalOverlay)closeModal()});
 modalInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();modalConfirm.click()}});
 
-/* ─────────── init ─────────── */
 function init(){
   applySidebar();
+  applyWrap();
   const had=load();
   if(!had){files=[];activeId=null}
   else if(!activeId||!files.some(f=>f.id===activeId)){
@@ -972,6 +994,7 @@ function init(){
   }
   if(activeId)editor.value=cur().content;
   syncUI();
+  applyWrap();
   if(files.length)setTimeout(()=>run(true),100);
 }
 init();
