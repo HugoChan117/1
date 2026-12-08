@@ -23,7 +23,6 @@
       box-shadow:inset 0 0 60px rgba(0,0,0,.95),inset 0 0 22px var(--glow),0 0 26px var(--glow),0 0 70px rgba(0,0,0,.9);
       transition:transform .08s,box-shadow .5s;outline:none;will-change:transform}
     #w:active{transform:scale(.94)}
-    #w:focus-visible{box-shadow:inset 0 0 60px rgba(0,0,0,.95),0 0 0 3px var(--bright),0 0 34px var(--accent)}
     #w::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
       background:repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px);
       mix-blend-mode:overlay}
@@ -72,8 +71,6 @@
     #m{right:64px}#rt{right:16px}
     #m:hover,#rt:hover{background:var(--hover)}
     #m:active,#rt:active{transform:scale(.92)}
-    #rt.confirm{background:var(--accent)!important;box-shadow:0 0 20px var(--bright)!important;animation:pulse .5s infinite alternate}
-    @keyframes pulse{to{transform:scale(1.08)}}
     #m svg,#rt svg{width:22px;height:22px;display:block}
 
     /* ---------- bottom card ---------- */
@@ -83,8 +80,17 @@
       transition:border-color .5s,box-shadow .5s}
     #row1{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:12px;color:var(--soft);
       text-shadow:0 0 8px var(--accent);letter-spacing:.5px;font-family:'Creepster',cursive;font-size:1.1rem}
-    #dots{display:inline-flex;gap:3px}
-    #dots svg{display:block;width:18px;height:18px;filter:drop-shadow(0 0 4px var(--accent))}
+    #dots{position:relative;display:inline-flex;width:40px;height:40px;align-items:center;justify-content:center}
+    .stage-number{position:absolute;z-index:1;font-family:'Metal Mania',cursive;color:var(--soft);font-size:1rem;line-height:1;text-shadow:0 0 4px var(--accent);pointer-events:none}
+    .stage-number.evolving{animation:stageFlash .85s ease-out}
+    .stage-number.evolution-ready{animation:stageReady 1s ease-in-out infinite}
+    @keyframes stageFlash{0%,100%{transform:scale(1);color:var(--soft);text-shadow:0 0 4px var(--accent)}35%{transform:scale(1.55);color:var(--bright);text-shadow:0 0 10px var(--bright),0 0 22px var(--accent)}}
+    @keyframes stageReady{0%,100%{color:var(--soft);text-shadow:0 0 4px var(--accent)}50%{color:var(--bright);text-shadow:0 0 10px var(--bright),0 0 22px var(--accent)}}
+    #dots svg{display:block;width:40px;height:40px;filter:drop-shadow(0 0 4px var(--accent))}
+    .progress-preview{animation:previewBreath 1s ease-in-out infinite;opacity:0}
+    .progress-preview.visible{opacity:1}
+    .progress-ring {transition: stroke-dashoffset .5s cubic-bezier(0,0,.2,1),stroke .5s ease;}
+    @keyframes previewBreath{0%,100%{stroke:var(--bg)}50%{stroke:var(--accent)}}
     #row2{display:flex;justify-content:space-between;align-items:center;font-size:1rem}
     #pw{font-family:'Creepster',cursive;color:var(--soft);font-weight:600;text-shadow:0 0 6px var(--glow)}
     #up{color:var(--bright);font-weight:800;text-shadow:0 0 10px var(--accent)}
@@ -134,7 +140,7 @@
   <button id="rt" aria-label="Reset" title="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15a9 9 0 1 0 0-6"/><path d="M3 4v5h5"/></svg></button>
   <div id="c"><span id="ci"><svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg></span><span id="cn">0</span></div>
 
-  <div id="w" role="button" tabindex="0" aria-label="Click to collect skulls">
+  <div id="w">
     <div id="skullFlicker"><div id="skulls"></div></div>
   </div>
 
@@ -153,26 +159,36 @@
 
   <script>
     (function() {
-      const MX = 30;
-      const DOTS = 6;
-      const P = [1, 2, 3, 4, 10, 12, 14, 16, 18, 30, 35, 40, 45, 50, 90, 105, 120, 135, 150, 270, 310, 350, 390, 430, 810, 910, 1010, 1110, 1210, 2430];
+      const MX = 60;
+      const P = [1, 2, 3, 4, 10, 12, 14, 16, 18, 30, 35, 40, 45, 50, 90, 105, 120, 135, 150, 270, 295, 325, 360, 400, 460, 530, 610, 700, 800, 2400, 2800, 3300, 3800, 4400, 5100, 5900, 6800, 7800, 9000, 27000, 31000, 36000, 42000, 49000, 57000, 66000, 76000, 88000, 100000, 300000, 340000, 390000, 450000, 520000, 600000, 700000, 820000, 960000, 1120000, 3500000];
       const C = [10, 30, 75, 150, 300];
-      for (let i = 5; i < MX; i++) C[i] = Math.round(C[i - 1] * 1.38);
+      for (let i = 5; i < MX; i++) {
+        const multiplier = i >= 40 ? 1.33 : i >= 20 ? 1.35 : 1.38;
+        C[i] = Math.round(C[i - 1] * multiplier);
+      }
 
-      const EVOLVE_POINTS = [1, 5, 10, 15, 20, 25, 30];
+      const EVOLVE_POINTS = [1, 5, 10, 15, 20, 30, 40, 50, 60];
 
       const THEMES = {
-        1:  { bg:'#050810', accent:'#1a3a6b', bright:'#3a7bd5', soft:'#a8c8f0', glow:'#0a1a30', panel:'#0a1020', line:'#1a2840', button:'#1a3a6b', hover:'#2a5090', disabled:'#444', muted:'#6a8ab0' },
-        5:  { bg:'#04101a', accent:'#0e7a8c', bright:'#22d3ee', soft:'#a0f0f8', glow:'#063a42', panel:'#081820', line:'#143040', button:'#0e5a6e', hover:'#147a92', disabled:'#3a5a60', muted:'#6ab8c0' },
-        10: { bg:'#041005', accent:'#1a7a2a', bright:'#4ade80', soft:'#b0f0c0', glow:'#0a3a12', panel:'#081808', line:'#143018', button:'#1a5a2a', hover:'#227a38', disabled:'#3a5a40', muted:'#6ab880' },
-        15: { bg:'#101004', accent:'#8a7a0a', bright:'#facc15', soft:'#f8f0a0', glow:'#3a3008', panel:'#181808', line:'#302e14', button:'#5a500a', hover:'#7a6e10', disabled:'#5a5a40', muted:'#b8b06a' },
-        20: { bg:'#1a1004', accent:'#c26a1a', bright:'#fb923c', soft:'#fed7aa', glow:'#4a2a08', panel:'#201808', line:'#3a2814', button:'#7a4010', hover:'#a05818', disabled:'#6a5a40', muted:'#c0a070' },
-        25: { bg:'#1a0804', accent:'#b83a0a', bright:'#ea580c', soft:'#fdba74', glow:'#4a1808', panel:'#200c08', line:'#3a1c14', button:'#6e2208', hover:'#942e0c', disabled:'#6a4a40', muted:'#c08a6a' },
-        30: { bg:'#1a0404', accent:'#8c0d18', bright:'#ef4444', soft:'#fca5a5', glow:'#4a0508', panel:'#200808', line:'#3a1418', button:'#6e0a14', hover:'#94101e', disabled:'#6a4a4a', muted:'#c08a8a' }
+        1:  { bg:'#060612', accent:'#11114d', bright:'#2b3ba5', soft:'#96a3dc', glow:'#080a29', panel:'#090b1a', line:'#151b38', button:'#151f58', hover:'#1d2b69', disabled:'#283252', muted:'#5d6aa0' },
+        5:  { bg:'#071020', accent:'#1d4ed8', bright:'#60a5fa', soft:'#bfdbfe', glow:'#102a58', panel:'#0b1428', line:'#20385c', button:'#1d4ed8', hover:'#2563eb', disabled:'#3b4d70', muted:'#829bc4' },
+        10: { bg:'#06131d', accent:'#0284c7', bright:'#38bdf8', soft:'#bae6fd', glow:'#06334a', panel:'#081923', line:'#164057', button:'#0369a1', hover:'#0284c7', disabled:'#385568', muted:'#70a9c4' },
+        15: { bg:'#041008', accent:'#14532d', bright:'#22c55e', soft:'#bbf7d0', glow:'#0b301a', panel:'#08150c', line:'#1b3b25', button:'#166534', hover:'#15803d', disabled:'#3c5543', muted:'#78a885' },
+        20: { bg:'#0a1608', accent:'#4d7c0f', bright:'#a3e635', soft:'#ecfccb', glow:'#263d0a', panel:'#101b0b', line:'#334820', button:'#4d7c0f', hover:'#65a30d', disabled:'#596646', muted:'#a2b77a' },
+        30: { bg:'#181504', accent:'#a16207', bright:'#facc15', soft:'#fef08a', glow:'#493506', panel:'#201c08', line:'#403714', button:'#854d0e', hover:'#a16207', disabled:'#655c3d', muted:'#c3b56b' },
+        40: { bg:'#1a1004', accent:'#c26a1a', bright:'#fdba74', soft:'#ffedd5', glow:'#4a2a08', panel:'#201808', line:'#3a2814', button:'#a54d12', hover:'#c26a1a', disabled:'#6a5a40', muted:'#c0a070' },
+        50: { bg:'#1a0800', accent:'#c2410c', bright:'#f97316', soft:'#fed7aa', glow:'#4a1804', panel:'#200c04', line:'#3a1c0c', button:'#9a3412', hover:'#c2410c', disabled:'#6a4a38', muted:'#c08a6a' },
+        60: { bg:'#1a0404', accent:'#8c0d18', bright:'#ef4444', soft:'#fca5a5', glow:'#4a0508', panel:'#200808', line:'#3a1418', button:'#6e0a14', hover:'#94101e', disabled:'#6a4a4a', muted:'#c08a8a' }
       };
 
       const $ = id => document.getElementById(id);
-      const F = n => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+      const compactFormat = new Intl.NumberFormat('en-US', {
+        notation: 'compact',
+        maximumSignificantDigits: 3
+      });
+      const F = n => n >= 10000
+        ? compactFormat.format(n)
+        : n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 
       const store = (() => {
         try {
@@ -269,24 +285,16 @@
         r.className = 'ring';
         r.style.left = x - 20 + 'px'; r.style.top = y - 20 + 'px';
         document.body.appendChild(r);
-        setTimeout(() => r.remove(), 500);
+        setTimeout(() => r.remove(), 1000);
       }
 
       const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
 
-      function pieSVG(f) {
-        const cx = 8, cy = 8, r = 7.5;
-        let fill = '';
-        if (f >= 1) fill = '<circle cx="8" cy="8" r="' + r + '" fill="var(--bright)"/>';
-        else if (f > 0) {
-          const a0 = -Math.PI / 2, a1 = a0 + f * 2 * Math.PI,
-                x1 = cx + r * Math.cos(a0), y1 = cy + r * Math.sin(a0),
-                x2 = cx + r * Math.cos(a1), y2 = cy + r * Math.sin(a1),
-                la = f > .5 ? 1 : 0;
-          fill = '<path d="M' + cx + ' ' + cy + ' L' + x1 + ' ' + y1 + ' A' + r + ' ' + r + ' 0 ' + la + ' 1 ' + x2 + ' ' + y2 + ' Z" fill="var(--bright)"/>';
-        }
-        return '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--accent)" stroke-width="1.2"/>' + fill + '</svg>';
-      }
+      const ringCircumference = 2 * Math.PI * 18;
+      dots.innerHTML = '<span class="stage-number"></span><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--bg)" stroke-width="5"/><circle class="progress-ring" cx="22" cy="22" r="18" fill="none" stroke="var(--bright)" stroke-width="5" stroke-dasharray="' + ringCircumference + '" transform="rotate(-90 22 22)"/><circle class="progress-preview" cx="22" cy="22" r="18" fill="none" stroke="var(--bg)" stroke-width="5" transform="rotate(-90 22 22)"/></svg>';
+      const stageNumber = dots.querySelector('.stage-number');
+      const progressRing = dots.querySelector('.progress-ring');
+      const progressPreview = dots.querySelector('.progress-preview');
 
       /* ---------------------------------------------------------------
          SKULL LAYOUT — counts follow EVOLVE_POINTS
@@ -298,11 +306,11 @@
         for (let i = 0; i < EVOLVE_POINTS.length; i++) {
           if (level >= EVOLVE_POINTS[i]) k = i + 1;
         }
-        return Math.min(7, k);
+        return Math.min(9, k);
       }
 
-      const SKULL_R    = [0, 52, 58, 62, 66, 70, 74];
-      const SKULL_SIZE = [10, 5.8, 5.1, 4.5, 4.0, 3.6, 3.3];
+      const SKULL_R    = [0, 52, 58, 62, 66, 70, 74, 77, 80];
+      const SKULL_SIZE = [10, 5.8, 5.1, 4.5, 4.0, 3.6, 3.3, 3.0, 2.8];
 
       function renderSkulls(force = false) {
         const k = skullCount(lv);
@@ -319,7 +327,6 @@
                   'animation-delay:' + (i * 0.27).toFixed(2) + 's">' + SKULL_SVG + '</div>';
         }
         skullsEl.innerHTML = html;
-        w.setAttribute('aria-label', 'Click to collect skulls — ' + k + (k === 1 ? ' skull' : ' skulls'));
       }
 
       /* ---------------------------------------------------------------
@@ -361,6 +368,10 @@
       }
 
       function flashEvolution() {
+        stageNumber.classList.remove('evolving');
+        void stageNumber.offsetWidth;
+        stageNumber.classList.add('evolving');
+        setTimeout(() => stageNumber.classList.remove('evolving'), 900);
         const rect = w.getBoundingClientRect();
         const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
         skullsEl.classList.remove('evolving');
@@ -388,14 +399,28 @@
       window.addEventListener('resize', () => renderSkulls(true));
 
       function render() {
-        cn.textContent = F(n);
+        cn.textContent = n.toLocaleString('en-US', { maximumFractionDigits: 0 });
         const maxed = lv >= MX;
 
         pw.innerHTML = 'Power ' + F(P[lv - 1]) + (maxed ? '' : ' <span id="up">+' + F(P[lv] - P[lv - 1]) + '</span>');
 
-        let s = '';
-        for (let i = 0; i < DOTS; i++) s += pieSVG(clamp01((lv - i * 5) / 5));
-        dots.innerHTML = s;
+        const stageIndex = EVOLVE_POINTS.reduce((current, point, index) => lv >= point ? index : current, 0);
+        const stage = stageIndex + 1;
+        const start = stageIndex === 0 ? 0 : EVOLVE_POINTS[stageIndex];
+        const end = EVOLVE_POINTS[stageIndex + 1] || MX;
+        const progress = maxed ? 1 : clamp01((lv - start) / (end - start));
+        const nextSlice = !maxed && n >= C[lv - 1] ? 1 / (end - start) : 0;
+        const nextIsEvolution = EVOLVE_POINTS.includes(lv + 1);
+        const evolutionReady = !maxed && nextIsEvolution && n >= C[lv - 1];
+        stageNumber.textContent = stage;
+        stageNumber.classList.toggle('evolution-ready', evolutionReady);
+        const offset = ringCircumference * (1 - progress);
+        progressRing.setAttribute('stroke-dashoffset', offset);
+        const previewSlice = ringCircumference * nextSlice;
+        progressPreview.setAttribute('stroke-dasharray', previewSlice + ' ' + (ringCircumference - previewSlice));
+        progressPreview.setAttribute('stroke-dashoffset', offset);
+        progressPreview.classList.toggle('visible', previewSlice > 0);
+        dots.setAttribute('aria-label', 'Stage ' + stage + ', ' + Math.round(progress * 100) + '% progress');
 
         costEl.style.display = maxed ? 'none' : 'inline-flex';
         ub.disabled = maxed || n < C[lv - 1];
@@ -408,7 +433,7 @@
       /* ---------------------------------------------------------------
          AMBIENT BACKGROUND
       --------------------------------------------------------------- */
-      const AMBIENT = ['💀', '☠️', '🕯️', '🕸️', '🕷️', '👁️'];
+      const AMBIENT = ['💀', '☠️', '️🩸', '🕸️', '🕷️', '️🧟'];
 
       function spawnAmbient() {
         const count = 2 + Math.floor(Math.random() * 2);
@@ -454,20 +479,12 @@
       }
 
       w.addEventListener('click', e => doClick(e.clientX, e.clientY));
-      w.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          doClick();
-        }
-      });
 
       ub.addEventListener('click', () => {
         if (lv < MX && n >= C[lv - 1]) {
-          const before = skullCount(lv);
           n -= C[lv - 1];
           lv++;
-          const after = skullCount(lv);
-          const awakened = after !== before;
+          const awakened = EVOLVE_POINTS.includes(lv);
           save();
           upgradeSound();
           render();
@@ -482,12 +499,11 @@
          RESET DIALOG
       --------------------------------------------------------------- */
       let resetStage = 0;
-      let resetFocus = null;
 
       function closeResetDialog() {
         resetDialog.style.display = 'none';
         resetStage = 0;
-        if (resetFocus) resetFocus.focus();
+        rt.focus();
       }
 
       function resetProgress() {
@@ -502,7 +518,6 @@
       }
 
       rt.addEventListener('click', () => {
-        resetFocus = rt;
         resetStage = 1;
         resetMessage.textContent = 'Are you sure you want to reset your progress?';
         resetConfirm.textContent = 'Continue';
