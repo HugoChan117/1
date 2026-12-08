@@ -1,1 +1,537 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#000000"><title>Magnifier</title><style>:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:none}#stage{position:fixed;inset:0;overflow:hidden;background:#000;touch-action:none}#cam{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center;transform-origin:50% 50%;will-change:transform;background:#0a0a0a;image-rendering:auto}#hud{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:flex-end;gap:10px;padding:calc(12px + var(--st)) calc(14px + var(--sr)) 12px calc(14px + var(--sl));pointer-events:none}#torch,#lens{pointer-events:auto;width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:rgba(20,20,24,.62);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:background .18s,color .18s,transform .08s}#torch[hidden],#lens[hidden]{display:none}#torch.on{background:#ffe9a8;color:#2a1f00;border-color:#ffe9a8;box-shadow:0 0 22px rgba(255,225,140,.55)}#torch:active,#lens:active{transform:scale(.92)}#torch svg,#lens svg{width:22px;height:22px;display:block}#ui{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:44px calc(20px + var(--sr)) calc(20px + var(--sb)) calc(20px + var(--sl));background:linear-gradient(to top,rgba(0,0,0,.86),rgba(0,0,0,.5) 45%,rgba(0,0,0,0))}.rbtn{flex:0 0 auto;width:64px;height:64px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;font-size:30px;font-weight:400;line-height:1;font-family:inherit;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .08s,background .15s,opacity .15s;touch-action:manipulation}.rbtn:active{transform:scale(.9);background:rgba(255,255,255,.22)}.rbtn:disabled{opacity:.3;pointer-events:none}#pill{display:flex;align-items:baseline;gap:2px;padding:9px 20px;border-radius:999px;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em;background:rgba(20,20,24,.62);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}#pill .x{font-size:12px;font-weight:500;opacity:.6}#error{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;text-align:center;background:rgba(0,0,0,.9)}#error[hidden]{display:none}#error .card{max-width:340px}#error h1{font-size:19px;font-weight:600;margin:0 0 10px}#error p{font-size:14px;line-height:1.5;color:#b9b9c0;margin:0 0 20px}#retry{padding:12px 26px;border-radius:999px;border:none;cursor:pointer;background:#fff;color:#000;font-size:15px;font-weight:600;font-family:inherit}#retry:active{transform:scale(.96)}#lensMenu{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#lensMenu[hidden]{display:none}#lensSheet{width:100%;max-width:520px;background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -20px 60px rgba(0,0,0,.6)}#lensSheet h2{margin:2px 6px 12px;font-size:14px;font-weight:600;letter-spacing:.02em;color:#d7d7dd}.lensItem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);color:#fff;font-size:15px;font-family:inherit;cursor:pointer;margin-bottom:8px}.lensItem:active{background:rgba(255,255,255,.12)}.lensItem.sel{background:rgba(255,233,168,.14);border-color:rgba(255,233,168,.5)}.lensItem .dot{width:8px;height:8px;border-radius:50%;background:#6a6a72;flex:0 0 auto}.lensItem.sel .dot{background:#ffe9a8;box-shadow:0 0 10px rgba(255,225,140,.7)}.lensItem .meta{margin-left:auto;font-size:11px;color:#9a9aa2;font-variant-numeric:tabular-nums;white-space:nowrap}.lensItem .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}</style></head><body><div id="stage"><video id="cam" playsinline autoplay muted></video></div><div id="hud"><button id="lens" hidden aria-label="Choose camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><path d="M4 8.5 6.5 6h11L20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9Z"/></svg></button><button id="torch" hidden aria-label="Toggle flashlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.6 13.5H11l-1 8.5 8.4-11.5H12l1-8.5Z"/></svg></button></div><div id="ui"><button id="minus" class="rbtn" aria-label="Zoom out">−</button><div id="pill"><span id="zoomVal">1.0</span><span class="x">×</span></div><button id="plus" class="rbtn" aria-label="Zoom in">+</button></div><div id="lensMenu" hidden><div id="lensSheet" role="dialog" aria-label="Choose camera"><h2>Camera</h2><div id="lensList"></div></div></div><div id="error" hidden><div class="card"><h1>Camera unavailable</h1><p id="errorMsg"></p><button id="retry">Try again</button></div></div><script>(()=>{'use strict';const $=i=>document.getElementById(i),stage=$('stage'),cam=$('cam'),plus=$('plus'),minus=$('minus'),zoomEl=$('zoomVal'),torchBtn=$('torch'),errBox=$('error'),errMsg=$('errorMsg'),retry=$('retry'),lensBtn=$('lens'),lensMenu=$('lensMenu'),lensList=$('lensList');const ZMIN=1,ZMAX=10,STEP=1.1,LS_KEY='mag.deviceId',NATIVE_STEP=.01;const clamp=(v,a,b)=>v<a?a:v>b?b:v,quantize=z=>Math.round(z/NATIVE_STEP)*NATIVE_STEP;let zoom=1,target=1,shown='',tx=0,ty=0,stream=null,track=null,nativeMax=0,hw=1,torchOn=false,currentDeviceId='',lastNative=1,pendN=null,busyN=false;function czFor(z){return nativeMax>0?Math.max(1,z/Math.max(1,hw)):z}function render(){const cz=czFor(target),W=stage.clientWidth,H=stage.clientHeight;const mx=Math.max(0,W*(cz-1)/2),my=Math.max(0,H*(cz-1)/2);tx=clamp(tx,-mx,mx);ty=clamp(ty,-my,my);cam.style.transform='translate3d('+tx.toFixed(2)+'px,'+ty.toFixed(2)+'px,0) scale('+cz.toFixed(4)+')';const s=target.toFixed(1);if(s!==shown){shown=s;zoomEl.textContent=s}minus.disabled=target<=ZMIN+1e-6;plus.disabled=target>=ZMAX-1e-6;if(nativeMax>0)pushNative(Math.min(target,nativeMax))}function setZoom(z){target=clamp(z,ZMIN,ZMAX);render()}function pushNative(z){if(nativeMax<=0)return;pendN=z;if(busyN)return;busyN=true;flushNative()}async function flushNative(){while(pendN!==null){const t=quantize(clamp(pendN,1,nativeMax));pendN=null;if(t<1)continue;if(Math.abs(t-lastNative)<NATIVE_STEP/2)continue;const adv=[{zoom:t}];if(torchOn)adv.push({torch:true});try{await track.applyConstraints({advanced:adv});lastNative=t;hw=t}catch(e){nativeMax=0;busyN=false;render();return}}busyN=false}async function toggleTorch(){if(!track)return;const next=!torchOn,adv=[];if(nativeMax>0)adv.push({zoom:clamp(target,1,nativeMax)});adv.push({torch:next});try{await track.applyConstraints({advanced:adv});torchOn=next;if(nativeMax>0)hw=clamp(target,1,nativeMax)}catch(e){torchBtn.hidden=true;torchOn=false}torchBtn.classList.toggle('on',torchOn)}function showError(m){errMsg.textContent=m;errBox.hidden=false}function stopStream(){if(stream){stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});stream=null}try{cam.pause()}catch(e){}cam.srcObject=null;track=null;nativeMax=0;hw=1;torchOn=false;pendN=null;torchBtn.hidden=true;torchBtn.classList.remove('on')}function readCaps(){nativeMax=0;torchBtn.hidden=true;if(!track||typeof track.getCapabilities!=='function')return;let c;try{c=track.getCapabilities()}catch(e){return}const z=c.zoom;if(z&&typeof z.max==='number'&&z.max>1.05&&(z.min==null||z.min<=1.001))nativeMax=z.max;torchBtn.hidden=c.torch!==true}async function startCamera(deviceId){errBox.hidden=true;stopStream();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return showError('This browser cannot access the camera. Try Chrome, Safari or Firefox over HTTPS.');if(!deviceId){try{deviceId=localStorage.getItem(LS_KEY)||''}catch(e){}}const video={facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}};if(deviceId)video.deviceId={exact:deviceId};try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video});cam.srcObject=stream;try{await cam.play()}catch(e){}track=stream.getVideoTracks()[0]||null;currentDeviceId=deviceId||(track&&track.getSettings&&track.getSettings().deviceId)||'';readCaps();target=zoom=1;hw=1;lastNative=1;tx=ty=0;shown='';render();refreshLensButton()}catch(err){if(deviceId){try{localStorage.removeItem(LS_KEY)}catch(e){}currentDeviceId='';return startCamera('')}const n=err&&err.name;if(n==='NotAllowedError'||n==='SecurityError')showError('Camera permission was denied. Allow camera access in your browser settings, then reload.');else if(n==='NotFoundError'||n==='OverconstrainedError')showError('No camera was found on this device.');else showError('Could not start the camera. '+((err&&err.message)||''))}}let lensOpen=false;function humanName(d){const raw=(d.label||'').trim();if(!raw)return'Camera';const m=raw.match(/camera\s*\d+\s*,?\s*(facing\s+\w+)?/i);if(m)return m[0].replace(/\s+/g,' ').replace(/,\s*$/,'');return raw.length>32?raw.slice(0,32)+'…':raw}async function listCameras(){let devices=[];try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){return[]}const seen=new Set,out=[];for(const d of devices){if(seen.has(d.deviceId))continue;const raw=(d.label||'').trim();if(/front|user|face/i.test(raw))continue;seen.add(d.deviceId);out.push(d)}return out}function refreshLensButton(){if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices){lensBtn.hidden=true;return}listCameras().then(rows=>{lensBtn.hidden=rows.length<2}).catch(()=>{lensBtn.hidden=true})}async function openLensMenu(){if(lensOpen)return;lensOpen=true;lensList.innerHTML='';lensMenu.hidden=false;const rows=await listCameras();if(!rows.length){const p=document.createElement('p');p.style.cssText='color:#9a9aa2;font-size:13px;padding:0 6px 8px;';p.textContent='No rear cameras reported. Grant camera permission, then retry.';lensList.appendChild(p);return}rows.forEach(d=>{const b=document.createElement('button');b.className='lensItem'+(d.deviceId===currentDeviceId?' sel':'');const dot=document.createElement('span');dot.className='dot';const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=humanName(d);const meta=document.createElement('span');meta.className='meta';meta.textContent='REAR';b.appendChild(dot);b.appendChild(lbl);b.appendChild(meta);b.addEventListener('click',()=>{closeLensMenu();try{localStorage.setItem(LS_KEY,d.deviceId)}catch(e){}startCamera(d.deviceId)});lensList.appendChild(b)})}function closeLensMenu(){lensOpen=false;lensMenu.hidden=true}lensBtn.addEventListener('click',openLensMenu);lensMenu.addEventListener('click',e=>{if(e.target===lensMenu)closeLensMenu()});addEventListener('keydown',e=>{if(e.key==='Escape'&&lensOpen)closeLensMenu()});const pts=new Map;let g=null,tap=null,lastTap=0;function begin(){const a=[...pts.values()];if(a.length===1)g={t:'pan',x:a[0].x,y:a[0].y,tx,ty};else if(a.length>1){const p=a[0],q=a[1];g={t:'pinch',d:Math.hypot(p.x-q.x,p.y-q.y)||1,mx:(p.x+q.x)/2,my:(p.y+q.y)/2,z:target,tx,ty}}else g=null}stage.addEventListener('pointerdown',e=>{try{stage.setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=pts.size===1?{x:e.clientX,y:e.clientY,t:Date.now(),m:false}:null;begin()});stage.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap.m=true;if(!g)return;const a=[...pts.values()];if(g.t==='pan'&&a.length===1){tx=g.tx+a[0].x-g.x;ty=g.ty+a[0].y-g.y;render()}else if(g.t==='pinch'&&a.length>1){const p0=a[0],q=a[1],d=Math.hypot(p0.x-q.x,p0.y-q.y)||1;setZoom(g.z*d/g.d);tx=g.tx+(p0.x+q.x)/2-g.mx;ty=g.ty+(p0.y+q.y)/2-g.my}});function endPointer(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(!pts.size){handleTap();tap=null}begin()}stage.addEventListener('pointerup',endPointer);stage.addEventListener('pointercancel',e=>{tap=null;endPointer(e)});function handleTap(){if(!tap||tap.m||Date.now()-tap.t>320)return;const now=Date.now();if(now-lastTap<340){lastTap=0;setZoom(target>1.05?ZMIN:3)}else lastTap=now}function bindHold(el,fn){let a=null,b=null;const stop=()=>{clearTimeout(a);clearInterval(b);a=b=null},tick=()=>{if(el.disabled){stop();return}fn()};el.addEventListener('pointerdown',e=>{e.preventDefault();tick();a=setTimeout(()=>{b=setInterval(tick,80)},380)});['pointerup','pointerleave','pointercancel','blur'].forEach(ev=>el.addEventListener(ev,stop))}bindHold(plus,()=>setZoom(target*STEP));bindHold(minus,()=>setZoom(target/STEP));torchBtn.addEventListener('click',toggleTorch);retry.addEventListener('click',()=>startCamera(currentDeviceId||''));addEventListener('resize',render);addEventListener('orientationchange',()=>setTimeout(render,250));cam.addEventListener('loadedmetadata',render);render();startCamera('')})();</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Skull Clicker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Metal+Mania&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Metal Mania',cursive;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+    html,body{touch-action:manipulation}
+    body{--bg:#050810;--accent:#1a3a6b;--bright:#3a7bd5;--soft:#a8c8f0;--glow:#0a1a30;--panel:#0a1020;--line:#1a2840;--button:#1a3a6b;--hover:#2a5090;--disabled:#444;--muted:#6a8ab0;background:var(--bg);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden;font-variant-numeric:tabular-nums;transition:background .6s,color .6s;position:relative}
+    body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 50% 42%,transparent 26%,rgba(0,0,0,.6) 70%,rgba(0,0,0,.95) 100%)}
+
+    /* ---------- ambient horror background ---------- */
+    .bg-animal{position:fixed;pointer-events:none;z-index:0;text-shadow:0 0 10px var(--accent),0 0 24px var(--glow);will-change:transform;font-size:2rem;opacity:.06;animation:floatAnimal 8s infinite alternate ease-in-out}
+    @keyframes floatAnimal{0%{transform:translate(0,0) rotate(0) scale(1);opacity:.03}50%{opacity:.12}100%{transform:translate(30px,-50px) rotate(18deg) scale(1.25);opacity:.05}}
+
+    /* ---------- main skull button ---------- */
+    #w{pointer-events:auto;position:relative;width:250px;max-width:75vw;aspect-ratio:1/1;cursor:pointer;z-index:5;border-radius:50%;
+      background:radial-gradient(circle at 50% 38%,#0a1220 0%,#050810 60%,#020408 100%);
+      box-shadow:inset 0 0 60px rgba(0,0,0,.95),inset 0 0 22px var(--glow),0 0 26px var(--glow),0 0 70px rgba(0,0,0,.9);
+      transition:transform .08s,box-shadow .5s;outline:none;will-change:transform}
+    #w:active{transform:scale(.94)}
+    #w:focus-visible{box-shadow:inset 0 0 60px rgba(0,0,0,.95),0 0 0 3px var(--bright),0 0 34px var(--accent)}
+    #w::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+      background:repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px);
+      mix-blend-mode:overlay}
+
+    #skullFlicker{position:absolute;inset:0;animation:flickerAll 9s infinite}
+    @keyframes flickerAll{0%,90%,100%{opacity:1}91%{opacity:.42}92%{opacity:.95}93%{opacity:.25}94%{opacity:1}}
+    #skulls{position:absolute;inset:0}
+    #skulls.evolving{animation:evolve .8s cubic-bezier(.2,.8,.3,1)}
+    #w.evolving{animation:ritualEvolve .85s cubic-bezier(.2,.8,.3,1)}
+    @keyframes evolve{0%{transform:scale(1) rotate(0)}20%{transform:scale(.72) rotate(10deg)}45%{transform:scale(1.3) rotate(-9deg);filter:drop-shadow(0 0 42px var(--bright))}75%{transform:scale(.94) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+    @keyframes ritualEvolve{0%,100%{transform:scale(1);box-shadow:inset 0 0 60px rgba(0,0,0,.95),inset 0 0 22px var(--glow),0 0 26px var(--glow),0 0 70px rgba(0,0,0,.9)}
+      25%{transform:scale(.94);box-shadow:inset 0 0 60px rgba(0,0,0,.95),0 0 24px var(--bright),0 0 90px var(--accent)}
+      55%{transform:scale(1.1);box-shadow:inset 0 0 60px rgba(0,0,0,.95),0 0 42px var(--bright),0 0 120px var(--accent)}
+      78%{transform:scale(.98);box-shadow:inset 0 0 60px rgba(0,0,0,.95),0 0 28px var(--bright),0 0 80px var(--accent)}}
+
+    .skull{position:absolute;left:50%;top:50%;width:1em;height:1.1em;color:var(--bright);
+      filter:drop-shadow(0 0 8px var(--accent)) drop-shadow(0 0 20px var(--glow));
+      animation:skullPulse 2.8s ease-in-out infinite}
+    @keyframes skullPulse{
+      0%,100%{opacity:.78;filter:drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 14px var(--glow))}
+      50%{opacity:1;filter:drop-shadow(0 0 14px var(--bright)) drop-shadow(0 0 34px var(--accent))}}
+    /* ---------- counter ---------- */
+    #c{font-family:'Creepster',cursive;font-size:3.2rem;letter-spacing:2px;color:var(--bright);
+      display:flex;align-items:center;gap:10px;text-shadow:0 0 18px var(--accent),0 0 44px var(--glow);z-index:10;position:absolute;left:50%;top:calc(50% - min(260px,70vw)/2 - 86px);transform:translateX(-50%)}
+    #ci{width:60px;height:60px;display:flex;align-items:center;justify-content:center;line-height:1;
+      filter:drop-shadow(0 0 12px var(--accent))}
+    .skull-icon{display:inline-block;width:1em;height:1em;vertical-align:-.12em;color:var(--bright);flex:none}
+    #ci .skull-icon{width:46px;height:46px}
+    #costI .skull-icon{width:24px;height:24px}
+
+    /* ---------- effects ---------- */
+    .p{position:fixed;pointer-events:none;font-size:1.8rem;font-weight:900;color:var(--bright);
+      text-shadow:0 0 12px var(--accent),0 0 26px var(--glow);animation:floatUp .9s forwards;z-index:100}
+    .s{position:fixed;pointer-events:none;width:8px;height:8px;border-radius:50%;background:var(--accent);
+      box-shadow:0 0 12px var(--accent),0 0 24px var(--glow);animation:sparkle .6s forwards;z-index:90}
+    .ring{position:fixed;pointer-events:none;width:40px;height:40px;border-radius:50%;border:3px solid var(--accent);
+      animation:ringExpand .5s forwards;z-index:80;box-shadow:0 0 20px var(--accent)}
+    @keyframes floatUp{to{transform:translateY(-90px) scale(1.3);opacity:0}}
+    @keyframes sparkle{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+    @keyframes ringExpand{to{transform:scale(2.8);opacity:0}}
+
+    /* ---------- top buttons ---------- */
+    #m,#rt{position:fixed;top:16px;width:40px;height:40px;color:#fff;background:var(--button);border:none;border-radius:8px;
+      cursor:pointer;transition:background .2s,transform .1s,box-shadow .5s;display:inline-flex;align-items:center;justify-content:center;z-index:20;
+      box-shadow:0 0 12px var(--glow);font-size:1.4rem;line-height:1}
+    #m{right:64px}#rt{right:16px}
+    #m:hover,#rt:hover{background:var(--hover)}
+    #m:active,#rt:active{transform:scale(.92)}
+    #rt.confirm{background:var(--accent)!important;box-shadow:0 0 20px var(--bright)!important;animation:pulse .5s infinite alternate}
+    @keyframes pulse{to{transform:scale(1.08)}}
+    #m svg,#rt svg{width:22px;height:22px;display:block}
+
+    /* ---------- bottom card ---------- */
+    #card{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(380px,94vw);background:var(--panel);
+      border:2px solid var(--button);border-radius:14px;padding:14px 18px;z-index:20;
+      box-shadow:0 0 30px color-mix(in srgb,var(--accent) 30%,transparent),inset 0 0 20px color-mix(in srgb,var(--accent) 8%,transparent);
+      transition:border-color .5s,box-shadow .5s}
+    #row1{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:12px;color:var(--soft);
+      text-shadow:0 0 8px var(--accent);letter-spacing:.5px;font-family:'Creepster',cursive;font-size:1.1rem}
+    #dots{display:inline-flex;gap:3px}
+    #dots svg{display:block;width:18px;height:18px;filter:drop-shadow(0 0 4px var(--accent))}
+    #row2{display:flex;justify-content:space-between;align-items:center;font-size:1rem}
+    #pw{font-family:'Creepster',cursive;color:var(--soft);font-weight:600;text-shadow:0 0 6px var(--glow)}
+    #up{color:var(--bright);font-weight:800;text-shadow:0 0 10px var(--accent)}
+    #ub{display:inline-flex;align-items:center;justify-content:center;padding:6px;width:34px;height:34px;color:#fff;background:var(--button);
+      border:none;border-radius:8px;cursor:pointer;transition:background .2s,transform .1s,box-shadow .5s;box-shadow:0 0 12px var(--glow)}
+    #ub:hover:not(:disabled){background:var(--hover)}
+    #ub:disabled{background:var(--line);color:var(--disabled);cursor:not-allowed;box-shadow:none}
+    #ub:active:not(:disabled){transform:scale(.92)}
+    #ub svg{width:24px;height:24px;display:block}
+    #cost{margin-top:-12px;font-weight:800;color:var(--soft);margin-right:12px;display:inline-flex;align-items:center;gap:6px;
+      vertical-align:middle;text-shadow:0 0 8px var(--accent)}
+    #costI{width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;line-height:1;
+      filter:drop-shadow(0 0 6px var(--accent))}
+
+    .upgrade-flash{animation:upgradeFlash .55s ease-out}
+    @keyframes upgradeFlash{0%{transform:scale(1);filter:drop-shadow(0 0 8px var(--accent))}
+      35%{transform:scale(1.12);filter:drop-shadow(0 0 30px var(--bright)) drop-shadow(0 0 18px var(--accent))}
+      100%{transform:scale(1);filter:drop-shadow(0 0 8px var(--accent))}}
+
+    /* ---------- loading / dialogs ---------- */
+    #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;
+      background:rgba(2,4,8,.97);z-index:200;color:var(--soft);font-family:'Creepster',cursive;font-size:1.4rem;letter-spacing:3px;
+      text-shadow:0 0 14px var(--accent)}
+    #loader{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:loadspin .7s linear infinite}
+    @keyframes loadspin{to{transform:rotate(360deg)}}
+
+    #resetDialog{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+    #resetPanel{width:min(380px,94vw);background:var(--panel);border:2px solid var(--button);border-radius:14px;padding:20px;
+      box-shadow:0 0 40px var(--glow);text-align:center;transition:border-color .5s,box-shadow .5s}
+    #resetTitle{font-family:'Creepster',cursive;color:var(--soft);font-size:1.5rem;letter-spacing:1px;margin-bottom:10px;text-shadow:0 0 10px var(--accent)}
+    #resetMessage{color:var(--muted);line-height:1.5;
+    margin-bottom:18px}
+    #resetActions{display:flex;justify-content:center;gap:10px}
+    #resetActions button{border:0;border-radius:8px;padding:9px 16px;color:#fff;background:var(--button);font-size:1rem;font-weight:700;cursor:pointer}
+    #resetActions button:hover{background:var(--hover)}
+    #resetActions #resetCancel{background:var(--line)}
+    #resetActions #resetConfirm{background:#8c0d18}
+    #resetActions #resetConfirm:hover{background:#b31322}
+    #resetActions button:focus-visible{outline:3px solid var(--bright);outline-offset:3px}
+  </style>
+</head>
+<body>
+  <div id="loading"><div id="loader"></div><span id="loadingText">Loading...</span></div>
+  <div id="bg"></div>
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="skullGraphic" viewBox="0 0 64 64"><path fill="currentColor" d="M32 3C16.5 3 6 14 6 29c0 7.5 3 12.6 8 16.6 2 1.5 3 3.1 3 6.1V55c0 3.3 2.7 6 6 6h18c3.3 0 6-2.7 6-6v-3.3c0-3 1-4.6 3-6.1 5-4 8-9.1 8-16.6C58 14 47.5 3 32 3z"/><circle fill="#020408" cx="22" cy="27" r="6.4"/><circle fill="#020408" cx="42" cy="27" r="6.4"/><path fill="#020408" d="M32 33.5l-5.6 9h11.2z"/><path stroke="#020408" stroke-width="3.2" stroke-linecap="round" fill="none" d="M24 48.5v8M32 48.5v8M40 48.5v8"/></symbol></svg>
+  <button id="m" aria-label="Mute"></button>
+  <button id="rt" aria-label="Reset" title="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15a9 9 0 1 0 0-6"/><path d="M3 4v5h5"/></svg></button>
+  <div id="c"><span id="ci"><svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg></span><span id="cn">0</span></div>
+
+  <div id="w" role="button" tabindex="0" aria-label="Click to collect skulls">
+    <div id="skullFlicker"><div id="skulls"></div></div>
+  </div>
+
+  <div id="card">
+    <div id="row1"><span><svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg> Click Power</span><span id="dots"></span></div>
+    <div id="row2"><span id="pw">Power 1</span><span><span id="cost"><span id="costI"><svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg></span><span id="costN"></span></span><button id="ub" aria-label="Upgrade power"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button></span></div>
+  </div>
+
+  <div id="resetDialog" role="dialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetMessage">
+    <div id="resetPanel">
+      <div id="resetTitle">Abandon the ritual?</div>
+      <p id="resetMessage">Are you sure you want to reset your progress?</p>
+      <div id="resetActions"><button id="resetCancel" type="button">Cancel</button><button id="resetConfirm" type="button">Continue</button></div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const MX = 30;
+      const DOTS = 6;
+      const P = [1, 2, 3, 4, 10, 12, 14, 16, 18, 30, 35, 40, 45, 50, 90, 110, 130, 150, 170, 270, 310, 350, 390, 430, 810, 910, 1010, 1110, 1210, 2430];
+      const C = [10, 30, 75, 150, 300];
+      for (let i = 5; i < MX; i++) C[i] = Math.round(C[i - 1] * 1.38);
+
+      const EVOLVE_POINTS = [1, 5, 10, 15, 20, 25, 30];
+
+      const THEMES = {
+        1:  { bg:'#050810', accent:'#1a3a6b', bright:'#3a7bd5', soft:'#a8c8f0', glow:'#0a1a30', panel:'#0a1020', line:'#1a2840', button:'#1a3a6b', hover:'#2a5090', disabled:'#444', muted:'#6a8ab0' },
+        5:  { bg:'#04101a', accent:'#0e7a8c', bright:'#22d3ee', soft:'#a0f0f8', glow:'#063a42', panel:'#081820', line:'#143040', button:'#0e5a6e', hover:'#147a92', disabled:'#3a5a60', muted:'#6ab8c0' },
+        10: { bg:'#041005', accent:'#1a7a2a', bright:'#4ade80', soft:'#b0f0c0', glow:'#0a3a12', panel:'#081808', line:'#143018', button:'#1a5a2a', hover:'#227a38', disabled:'#3a5a40', muted:'#6ab880' },
+        15: { bg:'#101004', accent:'#8a7a0a', bright:'#facc15', soft:'#f8f0a0', glow:'#3a3008', panel:'#181808', line:'#302e14', button:'#5a500a', hover:'#7a6e10', disabled:'#5a5a40', muted:'#b8b06a' },
+        20: { bg:'#1a1004', accent:'#c26a1a', bright:'#fb923c', soft:'#fed7aa', glow:'#4a2a08', panel:'#201808', line:'#3a2814', button:'#7a4010', hover:'#a05818', disabled:'#6a5a40', muted:'#c0a070' },
+        25: { bg:'#1a0804', accent:'#b83a0a', bright:'#ea580c', soft:'#fdba74', glow:'#4a1808', panel:'#200c08', line:'#3a1c14', button:'#6e2208', hover:'#942e0c', disabled:'#6a4a40', muted:'#c08a6a' },
+        30: { bg:'#1a0404', accent:'#8c0d18', bright:'#ef4444', soft:'#fca5a5', glow:'#4a0508', panel:'#200808', line:'#3a1418', button:'#6e0a14', hover:'#94101e', disabled:'#6a4a4a', muted:'#c08a8a' }
+      };
+
+      const $ = id => document.getElementById(id);
+      const F = n => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+
+      const store = (() => {
+        try {
+          localStorage.setItem('__t', '1');
+          localStorage.removeItem('__t');
+          return localStorage;
+        } catch(e) {
+          const m = {};
+          return {
+            getItem: k => k in m ? m[k] : null,
+            setItem: (k, v) => { m[k] = String(v); }
+          };
+        }
+      })();
+
+      const SAVE_KEY = 'QW5pbWFsQ2xpY2tlcg==';
+      const saved = (() => {
+        try { return JSON.parse(store.getItem(SAVE_KEY) || '{}'); }
+        catch(e) { return {}; }
+      })();
+
+      let n = +(saved.coins || 0);
+      let lv = Math.min(MX, Math.max(1, +(saved.power || 1)));
+      let muted = !!saved.muted;
+      let lastSkulls = 0;
+      let loadTimer = null;
+      const loading = $('loading');
+
+      function showLoading(onComplete, min = 500, max = 2000, label = 'Loading...') {
+        $('loadingText').textContent = label;
+        loading.style.display = 'flex';
+        clearTimeout(loadTimer);
+        loadTimer = setTimeout(() => {
+          loading.style.display = 'none';
+          if (onComplete) onComplete();
+        }, min + Math.random() * (max - min));
+      }
+
+      const cn = $('cn'), w = $('w'), rt = $('rt'), m = $('m'), dots = $('dots'),
+            pw = $('pw'), costN = $('costN'), costEl = $('cost'), ub = $('ub'),
+            skullsEl = $('skulls'), bg = $('bg'),
+            resetDialog = $('resetDialog'), resetMessage = $('resetMessage'),
+            resetConfirm = $('resetConfirm'), resetCancel = $('resetCancel'),
+            AC = window.AudioContext || window.webkitAudioContext,
+            a = AC ? new AC() : null;
+
+      function res() { if (a && a.state === 'suspended') a.resume(); }
+
+      /* ---------------------------------------------------------------
+         SIMPLE AUDIO EFFECTS
+      --------------------------------------------------------------- */
+      function playTone(start, end, duration, type, volume) {
+        if (muted || !a) return;
+        res();
+        const t = a.currentTime;
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(start, t);
+        o.frequency.exponentialRampToValueAtTime(end, t + duration);
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(volume, t + .02);
+        g.gain.exponentialRampToValueAtTime(.0001, t + duration);
+        o.connect(g).connect(a.destination);
+        o.start(t);
+        o.stop(t + duration + .01);
+      }
+
+      function clickSound() { playTone(95, 38, .16, 'triangle', .12); }
+      function upgradeSound() { playTone(260, 82, .38, 'sawtooth', .07); }
+      function awakenSound() { playTone(220, 55, .9, 'sawtooth', .08); }
+      function resetSound() { playTone(180, 32, .55, 'triangle', .1); }
+
+      /* ---------------------------------------------------------------
+         VISUAL FX
+      --------------------------------------------------------------- */
+      function burst(x, y) {
+        for (let i = 0; i < 8; i++) {
+          const s = document.createElement('div');
+          s.className = 's';
+          const ang = i / 8 * Math.PI * 2, d = 45 + Math.random() * 45;
+          s.style.left = x + 'px'; s.style.top = y + 'px';
+          s.style.setProperty('--dx', Math.cos(ang) * d + 'px');
+          s.style.setProperty('--dy', Math.sin(ang) * d + 'px');
+          document.body.appendChild(s);
+          setTimeout(() => s.remove(), 600);
+        }
+        const r = document.createElement('div');
+        r.className = 'ring';
+        r.style.left = x - 20 + 'px'; r.style.top = y - 20 + 'px';
+        document.body.appendChild(r);
+        setTimeout(() => r.remove(), 500);
+      }
+
+      const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+
+      function pieSVG(f) {
+        const cx = 8, cy = 8, r = 7.5;
+        let fill = '';
+        if (f >= 1) fill = '<circle cx="8" cy="8" r="' + r + '" fill="var(--bright)"/>';
+        else if (f > 0) {
+          const a0 = -Math.PI / 2, a1 = a0 + f * 2 * Math.PI,
+                x1 = cx + r * Math.cos(a0), y1 = cy + r * Math.sin(a0),
+                x2 = cx + r * Math.cos(a1), y2 = cy + r * Math.sin(a1),
+                la = f > .5 ? 1 : 0;
+          fill = '<path d="M' + cx + ' ' + cy + ' L' + x1 + ' ' + y1 + ' A' + r + ' ' + r + ' 0 ' + la + ' 1 ' + x2 + ' ' + y2 + ' Z" fill="var(--bright)"/>';
+        }
+        return '<svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--accent)" stroke-width="1.2"/>' + fill + '</svg>';
+      }
+
+      /* ---------------------------------------------------------------
+         SKULL LAYOUT — counts follow EVOLVE_POINTS
+      --------------------------------------------------------------- */
+      const SKULL_SVG = '<svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg>';
+
+      function skullCount(level) {
+          let k = 1;
+        for (let i = 0; i < EVOLVE_POINTS.length; i++) {
+          if (level >= EVOLVE_POINTS[i]) k = i + 1;
+        }
+        return Math.min(7, k);
+      }
+
+      const SKULL_R    = [0, 56, 62, 66, 70, 73, 76];
+      const SKULL_SIZE = [10, 5.8, 5.1, 4.5, 4.0, 3.6, 3.3];
+
+      function renderSkulls(force = false) {
+        const k = skullCount(lv);
+        if (k === lastSkulls && !force) return;
+        lastSkulls = k;
+        const scale = w.getBoundingClientRect().width / 250;
+        const R = SKULL_R[k - 1] * scale, size = SKULL_SIZE[k - 1] * 16 * scale;
+        let html = '';
+        for (let i = 0; i < k; i++) {
+          const ang = -Math.PI / 2 + i * 2 * Math.PI / k;
+          const x = Math.cos(ang) * R, y = Math.sin(ang) * R;
+          html += '<div class="skull" style="font-size:' + size.toFixed(1) + 'px;' +
+                  'transform:translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px);' +
+                  'animation-delay:' + (i * 0.27).toFixed(2) + 's">' + SKULL_SVG + '</div>';
+        }
+        skullsEl.innerHTML = html;
+        w.setAttribute('aria-label', 'Click to collect skulls — ' + k + (k === 1 ? ' skull' : ' skulls'));
+      }
+
+      /* ---------------------------------------------------------------
+         STATE / RENDER
+      --------------------------------------------------------------- */
+      function save() {
+        store.setItem(SAVE_KEY, JSON.stringify({ coins: n, power: lv, muted }));
+      }
+
+      function renderMute() {
+        m.innerHTML = muted
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6"/><path d="M17 9l6 6"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
+      }
+
+      function getTheme(level) {
+        const keys = Object.keys(THEMES).map(Number).sort((a, b) => a - b);
+        let theme = THEMES[1];
+        for (const k of keys) if (level >= k) theme = THEMES[k];
+        return theme;
+      }
+
+      function applyTheme() {
+        const theme = getTheme(lv);
+        Object.entries(theme).forEach(([name, value]) => {
+          document.body.style.setProperty('--' + name, value);
+        });
+      }
+
+      function flashUpgrade(awakened = false) {
+        const elements = awakened ? [ub] : [w, ub];
+        if (awakened) w.classList.remove('upgrade-flash');
+        elements.forEach(el => {
+          el.classList.remove('upgrade-flash');
+          void el.offsetWidth;
+          el.classList.add('upgrade-flash');
+          setTimeout(() => el.classList.remove('upgrade-flash'), 600);
+        });
+      }
+
+      function flashEvolution() {
+        const rect = w.getBoundingClientRect();
+        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+        skullsEl.classList.remove('evolving');
+        void skullsEl.offsetWidth;
+        skullsEl.classList.add('evolving');
+        w.classList.remove('evolving');
+        void w.offsetWidth;
+        w.classList.add('evolving');
+        setTimeout(() => {
+          skullsEl.classList.remove('evolving');
+          w.classList.remove('evolving');
+        }, 900);
+        burst(x, y);
+        const p = document.createElement('div');
+        p.className = 'p';
+        p.innerHTML = '<svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg> AWAKENED';
+        p.style.left = x + 'px';
+        p.style.top = rect.top + 'px';
+        p.style.transform = 'translateX(-50%)';
+        p.style.fontSize = '1.4rem';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 900);
+      }
+
+      window.addEventListener('resize', () => renderSkulls(true));
+
+      function render() {
+        cn.textContent = F(n);
+        const maxed = lv >= MX;
+
+        pw.innerHTML = 'Power ' + F(P[lv - 1]) + (maxed ? '' : ' <span id="up">+' + F(P[lv] - P[lv - 1]) + '</span>');
+
+        let s = '';
+        for (let i = 0; i < DOTS; i++) s += pieSVG(clamp01((lv - i * 5) / 5));
+        dots.innerHTML = s;
+
+        costEl.style.display = maxed ? 'none' : 'inline-flex';
+        ub.disabled = maxed || n < C[lv - 1];
+        if (!maxed) costN.textContent = F(C[lv - 1]);
+
+        applyTheme();
+        renderSkulls();
+      }
+
+      /* ---------------------------------------------------------------
+         AMBIENT BACKGROUND
+      --------------------------------------------------------------- */
+      const AMBIENT = ['💀', '☠️', '🕯️', '🕸️', '🕷️', '👁️'];
+
+      function spawnAmbient() {
+        const count = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('div');
+          el.className = 'bg-animal';
+          const symbol = AMBIENT[Math.floor(Math.random() * AMBIENT.length)];
+          el.textContent = symbol;
+          el.style.left = Math.random() * 100 + 'vw';
+          el.style.top = Math.random() * 100 + 'vh';
+          el.style.fontSize = (1.5 + Math.random() * 3) + 'rem';
+          el.style.animationDelay = (Math.random() * 4) + 's';
+          el.style.animationDuration = (5 + Math.random() * 6) + 's';
+          bg.appendChild(el);
+          setTimeout(() => { if (el.parentNode) el.remove(); }, 12000);
+        }
+      }
+      spawnAmbient();
+      setInterval(spawnAmbient, 5000);
+
+      /* ---------------------------------------------------------------
+         INPUT
+      --------------------------------------------------------------- */
+      function doClick(clientX, clientY) {
+        n += P[lv - 1];
+        save();
+        clickSound();
+
+        const rect = w.getBoundingClientRect();
+        const cx = clientX || rect.left + rect.width / 2;
+        const cy = clientY || rect.top + rect.height / 2;
+
+        burst(cx, cy);
+        const p = document.createElement('div');
+        p.className = 'p';
+        p.innerHTML = '+' + F(P[lv - 1]) + ' <svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg>';
+        p.style.left = cx + 'px';
+        p.style.top = cy + 'px';
+        p.style.transform = 'translate(-50%,-50%)';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 900);
+        render();
+      }
+
+      w.addEventListener('click', e => doClick(e.clientX, e.clientY));
+      w.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          doClick();
+        }
+      });
+
+      ub.addEventListener('click', () => {
+        if (lv < MX && n >= C[lv - 1]) {
+          const before = skullCount(lv);
+          n -= C[lv - 1];
+          lv++;
+          const after = skullCount(lv);
+          const awakened = after !== before;
+          save();
+          upgradeSound();
+          render();
+          flashUpgrade(awakened);
+          if (awakened) { flashEvolution(); awakenSound(); }
+        }
+      });
+
+      m.addEventListener('click', () => { muted = !muted; save(); renderMute(); });
+
+      /* ---------------------------------------------------------------
+         RESET DIALOG
+      --------------------------------------------------------------- */
+      let resetStage = 0;
+      let resetFocus = null;
+
+      function closeResetDialog() {
+        resetDialog.style.display = 'none';
+        resetStage = 0;
+        if (resetFocus) resetFocus.focus();
+      }
+
+      function resetProgress() {
+        resetSound();
+        closeResetDialog();
+        showLoading(() => {
+          n = 0; lv = 1; bg.innerHTML = '';
+          lastSkulls = 0;
+          save();
+          render();
+        }, 500, 1800, 'RESETTING...');
+      }
+
+      rt.addEventListener('click', () => {
+        resetFocus = rt;
+        resetStage = 1;
+        resetMessage.textContent = 'Are you sure you want to reset your progress?';
+        resetConfirm.textContent = 'Continue';
+        resetDialog.style.display = 'flex';
+        resetCancel.focus();
+      });
+      resetCancel.addEventListener('click', closeResetDialog);
+      resetConfirm.addEventListener('click', () => {
+        if (resetStage === 1) {
+          resetStage = 2;
+          resetMessage.textContent = 'This will permanently erase your progress. Continue?';
+          resetConfirm.textContent = 'Reset progress';
+          resetCancel.focus();
+          return;
+        }
+        if (resetStage === 2) resetProgress();
+      });
+      resetDialog.addEventListener('click', e => {
+        if (e.target === resetDialog) closeResetDialog();
+      });
+      document.addEventListener('keydown', e => {
+        if (resetDialog.style.display !== 'flex') return;
+        if (e.key === 'Escape') closeResetDialog();
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          (document.activeElement === resetCancel ? resetConfirm : resetCancel).focus();
+        }
+      });
+
+      /* ---------------------------------------------------------------
+         BOOT
+      --------------------------------------------------------------- */
+      renderMute();
+      showLoading(() => render());
+    })();
+  </script>
+</body>
+</html>
