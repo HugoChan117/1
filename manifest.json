@@ -1,16 +1,16 @@
 {
   "name": "Skull Clicker",
   "short_name": "Skull Clicker",
-  "start_url": "/1/index.html",
-  "scope": "/1/",
+  "start_url": "https://github.io",
+  "scope": "https://github.io",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23000000'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='340'%3E%F0%9F%92%80%3C/text%3E%3C/svg%3E",
+      "src": "https://github.io",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
