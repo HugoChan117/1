@@ -1,17 +1,19 @@
 {
   "name": "Skull Clicker",
   "short_name": "Skull Clicker",
-  "start_url": "https://hugochan117.github.io/1/",
-  "scope": "https://hugochan117.github.io/1/",
+  "description": "A skull clicking game",
+  "id": "/1/",
+  "start_url": "/1/",
+  "scope": "/1/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "https://github.io",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "/1/skull-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
