@@ -10,10 +10,10 @@
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "/1/skull-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "https://hugochan117.github.io/Skull-Clicker/skull.png",
+      "sizes": "203x244",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
