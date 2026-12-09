@@ -1,15 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="manifest" href="/1/manifest.json">
-<link rel="icon" type="image/png" href="https://github.io">
-<link rel="apple-touch-icon" href="https://github.io">
-<meta name="theme-color" content="#000000">
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('https://hugochan117.github.io/1/sw.js', { scope: '/1/' });
-  }
-</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <title>Skull Clicker</title>
@@ -98,7 +89,6 @@
     #dots svg{display:block;width:40px;height:40px;filter:drop-shadow(0 0 4px var(--accent))}
     .progress-preview{animation:previewBreath 1s ease-in-out infinite;opacity:0}
     .progress-preview.visible{opacity:1}
-    .progress-ring {transition: stroke-dashoffset .5s cubic-bezier(0,0,.2,1),stroke .5s ease;}
     @keyframes previewBreath{0%,100%{stroke:var(--bg)}50%{stroke:var(--accent)}}
     #row2{display:flex;justify-content:space-between;align-items:center;font-size:1rem}
     #pw{font-family:'Creepster',cursive;color:var(--soft);font-weight:600;text-shadow:0 0 6px var(--glow)}
