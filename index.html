@@ -1,557 +1,590 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>Skull Clicker</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Metal+Mania&display=swap" rel="stylesheet">
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box;font-family:'Metal Mania',cursive;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-    html,body{touch-action:manipulation}
-    body{--bg:#050810;--accent:#1a3a6b;--bright:#3a7bd5;--soft:#a8c8f0;--glow:#0a1a30;--panel:#0a1020;--line:#1a2840;--button:#1a3a6b;--hover:#2a5090;--disabled:#444;--muted:#6a8ab0;background:var(--bg);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden;font-variant-numeric:tabular-nums;transition:background .6s,color .6s;position:relative}
-    body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 50% 42%,transparent 26%,rgba(0,0,0,.6) 70%,rgba(0,0,0,.95) 100%)}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Whiteboard</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font-family: system-ui, -apple-system, sans-serif;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  canvas { display: block; background: #fff; touch-action: none; cursor: crosshair; }
+  canvas.eraser { cursor: none; }
 
-    /* ---------- ambient horror background ---------- */
-    .bg-animal{position:fixed;pointer-events:none;z-index:0;text-shadow:0 0 10px var(--accent),0 0 24px var(--glow);will-change:transform;font-size:2rem;opacity:.06;animation:floatAnimal 8s infinite alternate ease-in-out}
-    @keyframes floatAnimal{0%{transform:translate(0,0) rotate(0) scale(1);opacity:.03}50%{opacity:.12}100%{transform:translate(30px,-50px) rotate(18deg) scale(1.25);opacity:.05}}
+  #fab {
+    position: fixed; top: 14px; left: 14px; z-index: 10;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: none; background: #111; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.22);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  #fab:hover { transform: scale(1.06); box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+  #fab:active { transform: scale(.95); }
+  #fab .icon-close { display: none; }
+  #fab.open .icon-toolbox { display: none; }
+  #fab.open .icon-close { display: block; }
 
-    /* ---------- main skull button ---------- */
-    #w{pointer-events:auto;position:relative;width:250px;max-width:75vw;aspect-ratio:1/1;cursor:pointer;z-index:5;border-radius:50%;
-      background:radial-gradient(circle at 50% 38%,#0a1220 0%,#050810 60%,#020408 100%);
-      box-shadow:inset 0 0 60px rgba(0,0,0,.95),inset 0 0 22px var(--glow),0 0 26px var(--glow),0 0 70px rgba(0,0,0,.9);
-      transition:transform .08s,box-shadow .5s;outline:none;will-change:transform}
-    #w:active{transform:scale(.94)}
-    #w::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
-      background:repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px);
-      mix-blend-mode:overlay}
+  #panel {
+    position: fixed; top: 70px; left: 14px; z-index: 10;
+    width: 280px; max-width: calc(100vw - 28px);
+    max-height: calc(100vh - 84px); overflow-y: auto;
+    display: flex; flex-direction: column;
+    padding: 16px; background: #fff; border: 1px solid #ececec;
+    border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.13);
+    user-select: none;
+    opacity: 0; transform: translateY(-8px) scale(.96);
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  #panel.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
 
-    #skullFlicker{position:absolute;inset:0;animation:flickerAll 9s infinite}
-    @keyframes flickerAll{0%,90%,100%{opacity:1}91%{opacity:.42}92%{opacity:.95}93%{opacity:.25}94%{opacity:1}}
-    #skulls{position:absolute;inset:0}
-    #skulls.evolving{animation:evolve .8s cubic-bezier(.2,.8,.3,1)}
-    #w.evolving{animation:ritualEvolve .85s cubic-bezier(.2,.8,.3,1)}
-    @keyframes evolve{0%{transform:scale(1) rotate(0)}20%{transform:scale(.72) rotate(10deg)}45%{transform:scale(1.3) rotate(-9deg);filter:drop-shadow(0 0 42px var(--bright))}75%{transform:scale(.94) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
-    @keyframes ritualEvolve{0%,100%{transform:scale(1);box-shadow:inset 0 0 60px rgba(0,0,0,.95),inset 0 0 22px var(--glow),0 0 26px var(--glow),0 0 70px rgba(0,0,0,.9)}
-      25%{transform:scale(.94);box-shadow:inset 0 0 60px rgba(0,0,0,.95),0 0 24px var(--bright),0 0 90px var(--accent)}
-      55%{transform:scale(1.1);box-shadow:inset 0 0 60px rgba(0,0,0,.95),0 0 42px var(--bright),0 0 120px var(--accent)}
-      78%{transform:scale(.98);box-shadow:inset 0 0 60px rgba(0,0,0,.95),0 0 28px var(--bright),0 0 80px var(--accent)}}
+  .section { display: flex; flex-direction: column; gap: 10px; }
+  .section + .section { margin-top: 16px; padding-top: 16px; border-top: 1px solid #f2f2f2; }
+  .section-title {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: #a0a0a0;
+  }
 
-    .skull{position:absolute;left:50%;top:50%;width:1em;height:1.1em;color:var(--bright);
-      filter:drop-shadow(0 0 8px var(--accent)) drop-shadow(0 0 20px var(--glow));
-      animation:skullPulse 2.8s ease-in-out infinite}
-    @keyframes skullPulse{
-      0%,100%{opacity:.78;filter:drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 14px var(--glow))}
-      50%{opacity:1;filter:drop-shadow(0 0 14px var(--bright)) drop-shadow(0 0 34px var(--accent))}}
-    /* ---------- counter ---------- */
-    #c{font-family:'Creepster',cursive;font-size:3.2rem;letter-spacing:2px;color:var(--bright);
-      display:flex;align-items:center;gap:10px;text-shadow:0 0 18px var(--accent),0 0 44px var(--glow);z-index:10;position:absolute;left:50%;top:calc(50% - min(260px,70vw)/2 - 86px);transform:translateX(-50%)}
-    #ci{width:60px;height:60px;display:flex;align-items:center;justify-content:center;line-height:1;
-      filter:drop-shadow(0 0 12px var(--accent))}
-    .skull-icon{display:inline-block;width:1em;height:1em;vertical-align:-.12em;color:var(--bright);flex:none}
-    #ci .skull-icon{width:46px;height:46px}
-    #costI .skull-icon{width:24px;height:24px}
+  .colors { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .color-btn {
+    width: 24px; height: 24px; border-radius: 50%; border: none; padding: 0;
+    cursor: pointer; flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+  }
+  .color-btn.active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; }
 
-    /* ---------- effects ---------- */
-    .p{position:fixed;pointer-events:none;font-size:1.8rem;font-weight:900;color:var(--bright);
-      text-shadow:0 0 12px var(--accent),0 0 26px var(--glow);animation:floatUp .9s forwards;z-index:100}
-    .s{position:fixed;pointer-events:none;width:8px;height:8px;border-radius:50%;background:var(--accent);
-      box-shadow:0 0 12px var(--accent),0 0 24px var(--glow);animation:sparkle .6s forwards;z-index:90}
-    .ring{position:fixed;pointer-events:none;width:40px;height:40px;border-radius:50%;border:3px solid var(--accent);
-      animation:ringExpand .5s forwards;z-index:80;box-shadow:0 0 20px var(--accent)}
-    @keyframes floatUp{to{transform:translateY(-90px) scale(1.3);opacity:0}}
-    @keyframes sparkle{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
-    @keyframes ringExpand{to{transform:scale(2.8);opacity:0}}
+  .divider { width: 1px; height: 22px; background: #eee; flex-shrink: 0; margin: 0 2px; }
+  .eraser-btn {
+    width: 28px; height: 28px; border-radius: 9px; border: 1px solid #e0e0e0;
+    background: #fafafa; color: #555; cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+  }
+  .eraser-btn:hover { background: #f0f0f0; }
+  .eraser-btn.active { background: #111; color: #fff; border-color: #111; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; }
 
-    /* ---------- top buttons ---------- */
-    #m,#rt{position:fixed;top:16px;width:40px;height:40px;color:#fff;background:var(--button);border:none;border-radius:8px;
-      cursor:pointer;transition:background .2s,transform .1s,box-shadow .5s;display:inline-flex;align-items:center;justify-content:center;z-index:20;
-      box-shadow:0 0 12px var(--glow);font-size:1.4rem;line-height:1}
-    #m{right:64px}#rt{right:16px}
-    #m:hover,#rt:hover{background:var(--hover)}
-    #m:active,#rt:active{transform:scale(.92)}
-    #m svg,#rt svg{width:22px;height:22px;display:block}
+  .color-btn:focus-visible, .eraser-btn:focus-visible,
+  .icon-btn:focus-visible, #fab:focus-visible {
+    outline: 2px solid #111; outline-offset: 2px;
+  }
 
-    /* ---------- bottom card ---------- */
-    #card{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(380px,94vw);background:var(--panel);
-      border:2px solid var(--button);border-radius:14px;padding:14px 18px;z-index:20;
-      box-shadow:0 0 30px color-mix(in srgb,var(--accent) 30%,transparent),inset 0 0 20px color-mix(in srgb,var(--accent) 8%,transparent);
-      transition:border-color .5s,box-shadow .5s}
-    #row1{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:12px;color:var(--soft);
-      text-shadow:0 0 8px var(--accent);letter-spacing:.5px;font-family:'Creepster',cursive;font-size:1.1rem}
-    #dots{position:relative;display:inline-flex;width:40px;height:40px;align-items:center;justify-content:center}
-    .stage-number{position:absolute;z-index:1;font-family:'Metal Mania',cursive;color:var(--soft);font-size:1rem;line-height:1;text-shadow:0 0 4px var(--accent);pointer-events:none}
-    .stage-number.evolving{animation:stageFlash .85s ease-out}
-    .stage-number.evolution-ready{animation:stageReady 1s ease-in-out infinite}
-    @keyframes stageFlash{0%,100%{transform:scale(1);color:var(--soft);text-shadow:0 0 4px var(--accent)}35%{transform:scale(1.55);color:var(--bright);text-shadow:0 0 10px var(--bright),0 0 22px var(--accent)}}
-    @keyframes stageReady{0%,100%{color:var(--soft);text-shadow:0 0 4px var(--accent)}50%{color:var(--bright);text-shadow:0 0 10px var(--bright),0 0 22px var(--accent)}}
-    #dots svg{display:block;width:40px;height:40px;filter:drop-shadow(0 0 4px var(--accent))}
-    .progress-preview{animation:previewBreath 1s ease-in-out infinite;opacity:0}
-    .progress-preview.visible{opacity:1}
-    @keyframes previewBreath{0%,100%{stroke:var(--bg)}50%{stroke:var(--accent)}}
-    #row2{display:flex;justify-content:space-between;align-items:center;font-size:1rem}
-    #pw{font-family:'Creepster',cursive;color:var(--soft);font-weight:600;text-shadow:0 0 6px var(--glow)}
-    #up{color:var(--bright);font-weight:800;text-shadow:0 0 10px var(--accent)}
-    #ub{display:inline-flex;align-items:center;justify-content:center;padding:6px;width:34px;height:34px;color:#fff;background:var(--button);
-      border:none;border-radius:8px;cursor:pointer;transition:background .2s,transform .1s,box-shadow .5s;box-shadow:0 0 12px var(--glow)}
-    #ub:hover:not(:disabled){background:var(--hover)}
-    #ub:disabled{background:var(--line);color:var(--disabled);cursor:not-allowed;box-shadow:none}
-    #ub:active:not(:disabled){transform:scale(.92)}
-    #ub svg{width:24px;height:24px;display:block}
-    #cost{margin-top:-12px;font-weight:800;color:var(--soft);margin-right:12px;display:inline-flex;align-items:center;gap:6px;
-      vertical-align:middle;text-shadow:0 0 8px var(--accent)}
-    #costI{width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;line-height:1;
-      filter:drop-shadow(0 0 6px var(--accent))}
+  .thickness-row { display: flex; align-items: center; gap: 12px; }
+  .slider-wrap { flex: 1; min-width: 0; }
+  input[type="range"] { width: 100%; margin: 0; accent-color: #111; height: 22px; cursor: pointer; }
+  .scale {
+    display: flex; justify-content: space-between;
+    font-size: 9px; color: #b5b5b5; padding: 2px 2px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .size-value {
+    min-width: 46px; height: 28px; padding: 0 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: #f4f4f4; border-radius: 8px;
+    font-size: 13px; font-weight: 600; color: #333;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 
-    .upgrade-flash{animation:upgradeFlash .55s ease-out}
-    @keyframes upgradeFlash{0%{transform:scale(1);filter:drop-shadow(0 0 8px var(--accent))}
-      35%{transform:scale(1.12);filter:drop-shadow(0 0 30px var(--bright)) drop-shadow(0 0 18px var(--accent))}
-      100%{transform:scale(1);filter:drop-shadow(0 0 8px var(--accent))}}
+  .actions { display: flex; gap: 8px; }
+  .icon-btn {
+    flex: 1; height: 38px; border-radius: 9px; border: 1px solid #e6e6e6;
+    background: #fafafa; color: #444; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .icon-btn:hover:not(:disabled) { background: #f0f0f0; border-color: #dcdcdc; }
+  .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .icon-btn.danger:hover:not(:disabled) { background: #fdecea; color: #c62828; border-color: #f3c0bb; }
 
-    /* ---------- loading / dialogs ---------- */
-    #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;
-      background:rgba(2,4,8,.97);z-index:200;color:var(--soft);font-family:'Creepster',cursive;font-size:1.4rem;letter-spacing:3px;
-      text-shadow:0 0 14px var(--accent)}
-    #loader{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:loadspin .7s linear infinite}
-    @keyframes loadspin{to{transform:rotate(360deg)}}
+  #eraserCursor {
+    position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none;
+    border-radius: 50%;
+    background: rgba(110,110,110,.20);
+    border: 1px solid rgba(60,60,60,.50);
+    display: none; align-items: center; justify-content: center;
+    color: rgba(40,40,40,.80);
+    will-change: transform;
+  }
+  #eraserCursor.show { display: flex; }
 
-    #resetDialog{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
-    #resetPanel{width:min(380px,94vw);background:var(--panel);border:2px solid var(--button);border-radius:14px;padding:20px;
-      box-shadow:0 0 40px var(--glow);text-align:center;transition:border-color .5s,box-shadow .5s}
-    #resetTitle{font-family:'Creepster',cursive;color:var(--soft);font-size:1.5rem;letter-spacing:1px;margin-bottom:10px;text-shadow:0 0 10px var(--accent)}
-    #resetMessage{color:var(--muted);line-height:1.5;
-    margin-bottom:18px}
-    #resetActions{display:flex;justify-content:center;gap:10px}
-    #resetActions button{border:0;border-radius:8px;padding:9px 16px;color:#fff;background:var(--button);font-size:1rem;font-weight:700;cursor:pointer}
-    #resetActions button:hover{background:var(--hover)}
-    #resetActions #resetCancel{background:var(--line)}
-    #resetActions #resetConfirm{background:#8c0d18}
-    #resetActions #resetConfirm:hover{background:#b31322}
-    #resetActions button:focus-visible{outline:3px solid var(--bright);outline-offset:3px}
-  </style>
+  @media (max-width: 400px) {
+    #panel { width: calc(100vw - 28px); padding: 14px; }
+  }
+</style>
 </head>
 <body>
-  <div id="loading"><div id="loader"></div><span id="loadingText">Loading...</span></div>
-  <div id="bg"></div>
-  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="skullGraphic" viewBox="0 0 64 64"><path fill="currentColor" d="M32 3C16.5 3 6 14 6 29c0 7.5 3 12.6 8 16.6 2 1.5 3 3.1 3 6.1V55c0 3.3 2.7 6 6 6h18c3.3 0 6-2.7 6-6v-3.3c0-3 1-4.6 3-6.1 5-4 8-9.1 8-16.6C58 14 47.5 3 32 3z"/><circle fill="#020408" cx="22" cy="27" r="6.4"/><circle fill="#020408" cx="42" cy="27" r="6.4"/><path fill="#020408" d="M32 33.5l-5.6 9h11.2z"/><path stroke="#020408" stroke-width="3.2" stroke-linecap="round" fill="none" d="M24 48.5v8M32 48.5v8M40 48.5v8"/></symbol></svg>
-  <button id="m" aria-label="Mute"></button>
-  <button id="rt" aria-label="Reset" title="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15a9 9 0 1 0 0-6"/><path d="M3 4v5h5"/></svg></button>
-  <div id="c"><span id="ci"><svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg></span><span id="cn">0</span></div>
 
-  <div id="w">
-    <div id="skullFlicker"><div id="skulls"></div></div>
-  </div>
+<canvas id="board"></canvas>
 
-  <div id="card">
-    <div id="row1"><span><svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg> Click Power</span><span id="dots"></span></div>
-    <div id="row2"><span id="pw">Power 1</span><span><span id="cost"><span id="costI"><svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg></span><span id="costN"></span></span><button id="ub" aria-label="Upgrade power"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button></span></div>
-  </div>
+<div id="eraserCursor">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/>
+    <path d="M22 21H7"/>
+    <path d="m5 11 9 9"/>
+  </svg>
+</div>
 
-  <div id="resetDialog" role="dialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetMessage">
-    <div id="resetPanel">
-      <div id="resetTitle">Abandon the ritual?</div>
-      <p id="resetMessage">Are you sure you want to reset your progress?</p>
-      <div id="resetActions"><button id="resetCancel" type="button">Cancel</button><button id="resetConfirm" type="button">Continue</button></div>
+<button id="fab" aria-label="Toggle tools">
+  <svg class="icon-toolbox" width="22" height="22" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="8" width="18" height="12" rx="2"/>
+    <path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+    <line x1="3" y1="13" x2="21" y2="13"/>
+  </svg>
+  <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="6" y1="6" x2="18" y2="18"/>
+    <line x1="18" y1="6" x2="6" y2="18"/>
+  </svg>
+</button>
+
+<div id="panel">
+  <div class="section">
+    <div class="section-title">Color</div>
+    <div class="colors">
+      <button class="color-btn active" data-color="#111111" style="background:#111111" title="Black"></button>
+      <button class="color-btn" data-color="#e53935" style="background:#e53935" title="Red"></button>
+      <button class="color-btn" data-color="#fb8c00" style="background:#fb8c00" title="Orange"></button>
+      <button class="color-btn" data-color="#43a047" style="background:#43a047" title="Green"></button>
+      <button class="color-btn" data-color="#1e88e5" style="background:#1e88e5" title="Blue"></button>
+      <button class="color-btn" data-color="#8e24aa" style="background:#8e24aa" title="Purple"></button>
+      <span class="divider"></span>
+      <button id="eraser" class="eraser-btn" title="Eraser" aria-label="Eraser">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/>
+          <path d="M22 21H7"/>
+          <path d="m5 11 9 9"/>
+        </svg>
+      </button>
     </div>
   </div>
 
-  <script>
-    (function() {
-      const MX = 60;
-      const P = [1, 2, 3, 4, 10, 12, 14, 16, 18, 30, 35, 40, 45, 50, 90, 105, 120, 135, 150, 270, 295, 325, 360, 400, 460, 530, 610, 700, 800, 2400, 2800, 3300, 3800, 4400, 5100, 5900, 6800, 7800, 9000, 27000, 31000, 36000, 42000, 49000, 57000, 66000, 76000, 88000, 100000, 300000, 340000, 390000, 450000, 520000, 600000, 700000, 820000, 960000, 1120000, 3500000];
-      const C = [10, 30, 75, 150, 300];
-      for (let i = 5; i < MX; i++) {
-        const multiplier = i >= 40 ? 1.33 : i >= 20 ? 1.35 : 1.38;
-        C[i] = Math.round(C[i - 1] * multiplier);
-      }
+  <div class="section">
+    <div class="section-title">Thickness</div>
+    <div class="thickness-row">
+      <div class="slider-wrap">
+        <input id="size" type="range" min="0" max="100" step="0.1" value="12.5">
+        <div class="scale" id="scale"><span>1</span><span>5</span><span>20</span></div>
+      </div>
+      <div class="size-value" id="sizeVal">2</div>
+    </div>
+  </div>
 
-      const EVOLVE_POINTS = [1, 5, 10, 15, 20, 30, 40, 50, 60];
+  <div class="section">
+    <div class="section-title">Actions</div>
+    <div class="actions">
+      <button id="undo" class="icon-btn" disabled title="Undo" aria-label="Undo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>
+        </svg>
+      </button>
+      <button id="redo" class="icon-btn" disabled title="Redo" aria-label="Redo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>
+        </svg>
+      </button>
+      <button id="clear" class="icon-btn danger" title="Clear" aria-label="Clear">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
 
-      const THEMES = {
-        1:  { bg:'#060612', accent:'#11114d', bright:'#2b3ba5', soft:'#96a3dc', glow:'#080a29', panel:'#090b1a', line:'#151b38', button:'#151f58', hover:'#1d2b69', disabled:'#283252', muted:'#5d6aa0' },
-        5:  { bg:'#071020', accent:'#1d4ed8', bright:'#60a5fa', soft:'#bfdbfe', glow:'#102a58', panel:'#0b1428', line:'#20385c', button:'#1d4ed8', hover:'#2563eb', disabled:'#3b4d70', muted:'#829bc4' },
-        10: { bg:'#06131d', accent:'#0284c7', bright:'#38bdf8', soft:'#bae6fd', glow:'#06334a', panel:'#081923', line:'#164057', button:'#0369a1', hover:'#0284c7', disabled:'#385568', muted:'#70a9c4' },
-        15: { bg:'#041008', accent:'#14532d', bright:'#22c55e', soft:'#bbf7d0', glow:'#0b301a', panel:'#08150c', line:'#1b3b25', button:'#166534', hover:'#15803d', disabled:'#3c5543', muted:'#78a885' },
-        20: { bg:'#0a1608', accent:'#4d7c0f', bright:'#a3e635', soft:'#ecfccb', glow:'#263d0a', panel:'#101b0b', line:'#334820', button:'#4d7c0f', hover:'#65a30d', disabled:'#596646', muted:'#a2b77a' },
-        30: { bg:'#181504', accent:'#a16207', bright:'#facc15', soft:'#fef08a', glow:'#493506', panel:'#201c08', line:'#403714', button:'#854d0e', hover:'#a16207', disabled:'#655c3d', muted:'#c3b56b' },
-        40: { bg:'#1a1004', accent:'#c26a1a', bright:'#fdba74', soft:'#ffedd5', glow:'#4a2a08', panel:'#201808', line:'#3a2814', button:'#a54d12', hover:'#c26a1a', disabled:'#6a5a40', muted:'#c0a070' },
-        50: { bg:'#1a0800', accent:'#c2410c', bright:'#f97316', soft:'#fed7aa', glow:'#4a1804', panel:'#200c04', line:'#3a1c0c', button:'#9a3412', hover:'#c2410c', disabled:'#6a4a38', muted:'#c08a6a' },
-        60: { bg:'#1a0404', accent:'#8c0d18', bright:'#ef4444', soft:'#fca5a5', glow:'#4a0508', panel:'#200808', line:'#3a1418', button:'#6e0a14', hover:'#94101e', disabled:'#6a4a4a', muted:'#c08a8a' }
-      };
+<script>
+  const canvas       = document.getElementById('board');
+  const ctx          = canvas.getContext('2d');
+  const eraserCursor = document.getElementById('eraserCursor');
+  const eraserIcon   = eraserCursor.querySelector('svg');
+  const sizeInput    = document.getElementById('size');
+  const sizeVal      = document.getElementById('sizeVal');
+  const scaleEl      = document.getElementById('scale');
+  const undoBtn      = document.getElementById('undo');
+  const redoBtn      = document.getElementById('redo');
+  const clearBtn     = document.getElementById('clear');
+  const fab          = document.getElementById('fab');
+  const panel        = document.getElementById('panel');
+  const colorBtns    = Array.from(document.querySelectorAll('.color-btn'));
+  const eraserBtn    = document.getElementById('eraser');
 
-      const $ = id => document.getElementById(id);
-      const compactFormat = new Intl.NumberFormat('en-US', {
-        notation: 'compact',
-        maximumSignificantDigits: 3
-      });
-      const F = n => n >= 10000
-        ? compactFormat.format(n)
-        : n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const penPosToWidth    = p => p <= 50 ? 1 + (p / 50) * 4 : 5 + ((p - 50) / 50) * 15;
+  const penWidthToPos    = w => w <= 5  ? ((w - 1) / 4) * 50 : 50 + ((w - 5) / 15) * 50;
+  const eraserPosToWidth = p => p <= 50 ? 20 + (p / 50) * 40 : 60 + ((p - 50) / 50) * 90;
+  const eraserWidthToPos = w => w <= 60 ? ((w - 20) / 40) * 50 : 50 + ((w - 60) / 90) * 50;
 
-      const store = (() => {
-        try {
-          localStorage.setItem('__t', '1');
-          localStorage.removeItem('__t');
-          return localStorage;
-        } catch(e) {
-          const m = {};
-          return {
-            getItem: k => k in m ? m[k] : null,
-            setItem: (k, v) => { m[k] = String(v); }
-          };
-        }
-      })();
+  const SCALE_LABELS = { pen: ['1', '5', '20'], eraser: ['20', '60', '150'] };
 
-      const SAVE_KEY = 'QW5pbWFsQ2xpY2tlcg==';
-      const saved = (() => {
-        try { return JSON.parse(store.getItem(SAVE_KEY) || '{}'); }
-        catch(e) { return {}; }
-      })();
+  const strokes     = [];
+  const redoStrokes = [];
 
-      let n = +(saved.coins || 0);
-      let lv = Math.min(MX, Math.max(1, +(saved.power || 1)));
-      let muted = !!saved.muted;
-      let lastSkulls = 0;
-      let loadTimer = null;
-      const loading = $('loading');
+  let drawing         = false;
+  let activePointerId = null;
+  let current         = null;
+  let lastPointer     = null;
+  let rect            = { left: 0, top: 0 };
+  let cursorSize      = 0;
+  let resizeRaf       = 0;
+  let viewW = 0, viewH = 0, viewDpr = 0;
+  let scaleKey        = '';
 
-      function showLoading(onComplete, min = 500, max = 2000, label = 'Loading...') {
-        $('loadingText').textContent = label;
-        loading.style.display = 'flex';
-        clearTimeout(loadTimer);
-        loadTimer = setTimeout(() => {
-          loading.style.display = 'none';
-          if (onComplete) onComplete();
-        }, min + Math.random() * (max - min));
-      }
+  let color       = '#111111';
+  let penWidth    = 2;
+  let eraserWidth = 60;
+  let tool        = 'pen';
 
-      const cn = $('cn'), w = $('w'), rt = $('rt'), m = $('m'), dots = $('dots'),
-            pw = $('pw'), costN = $('costN'), costEl = $('cost'), ub = $('ub'),
-            skullsEl = $('skulls'), bg = $('bg'),
-            resetDialog = $('resetDialog'), resetMessage = $('resetMessage'),
-            resetConfirm = $('resetConfirm'), resetCancel = $('resetCancel'),
-            AC = window.AudioContext || window.webkitAudioContext,
-            a = AC ? new AC() : null;
+  const activeWidth = () => tool === 'eraser' ? eraserWidth : penWidth;
+  const pos = e => ({ x: e.clientX - rect.left, y: e.clientY - rect.top });
 
-      function res() { if (a && a.state === 'suspended') a.resume(); }
+  function applyStyle(stroke) {
+    const isEraser = stroke.tool === 'eraser';
+    ctx.globalCompositeOperation = isEraser ? 'destination-out' : 'source-over';
+    ctx.lineWidth = stroke.width;
+    ctx.strokeStyle = isEraser ? '#000' : stroke.color;
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineCap = ctx.lineJoin = 'round';
+  }
 
-      /* ---------------------------------------------------------------
-         SIMPLE AUDIO EFFECTS
-      --------------------------------------------------------------- */
-      function playTone(start, end, duration, type, volume) {
-        if (muted || !a) return;
-        res();
-        const t = a.currentTime;
-        const layers = [
-          { type, start, end, volume },
-          { type: 'sine', start: start * .5, end: end * .5, volume: volume * .45 }
-        ];
-        layers.forEach(layer => {
-          const o = a.createOscillator(), g = a.createGain();
-          o.type = layer.type;
-          o.frequency.setValueAtTime(layer.start, t);
-          o.frequency.exponentialRampToValueAtTime(layer.end, t + duration);
-          g.gain.setValueAtTime(.0001, t);
-          g.gain.exponentialRampToValueAtTime(layer.volume, t + .02);
-          g.gain.exponentialRampToValueAtTime(.0001, t + duration);
-          o.connect(g).connect(a.destination);
-          o.start(t);
-          o.stop(t + duration + .01);
-        });
-      }
+  // Appends one smoothed segment to the current path.
+  // `connect` = true keeps the path continuous (better joins, fewer subpaths).
+  function addSegment(pts, i, connect) {
+    const p0 = pts[i - 1];
+    const p1 = pts[i];
 
-      function clickSound() { playTone(150, 28, .42, 'sawtooth', .09); }
-      function upgradeSound() { playTone(260, 82, .38, 'sawtooth', .07); }
-      function awakenSound() { playTone(220, 55, .9, 'sawtooth', .08); }
-      function resetSound() { playTone(110, 24, .8, 'sawtooth', .12); }
+    if (i === 1) {
+      if (connect) ctx.lineTo(p0.x, p0.y);
+      else         ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      return;
+    }
 
-      /* ---------------------------------------------------------------
-         VISUAL FX
-      --------------------------------------------------------------- */
-      function burst(x, y) {
-        for (let i = 0; i < 8; i++) {
-          const s = document.createElement('div');
-          s.className = 's';
-          const ang = i / 8 * Math.PI * 2, d = 45 + Math.random() * 45;
-          s.style.left = x + 'px'; s.style.top = y + 'px';
-          s.style.setProperty('--dx', Math.cos(ang) * d + 'px');
-          s.style.setProperty('--dy', Math.sin(ang) * d + 'px');
-          document.body.appendChild(s);
-          setTimeout(() => s.remove(), 600);
-        }
-        const r = document.createElement('div');
-        r.className = 'ring';
-        r.style.left = x - 20 + 'px'; r.style.top = y - 20 + 'px';
-        document.body.appendChild(r);
-        setTimeout(() => r.remove(), 1000);
-      }
+    const pPrev = pts[i - 2];
+    const sx = (pPrev.x + p0.x) / 2;
+    const sy = (pPrev.y + p0.y) / 2;
+    if (connect) ctx.lineTo(sx, sy);
+    else         ctx.moveTo(sx, sy);
 
-      const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+    ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+  }
 
-      const ringCircumference = 2 * Math.PI * 18;
-      dots.innerHTML = '<span class="stage-number"></span><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--bg)" stroke-width="5"/><circle class="progress-ring" cx="22" cy="22" r="18" fill="none" stroke="var(--bright)" stroke-width="5" stroke-dasharray="' + ringCircumference + '" transform="rotate(-90 22 22)"/><circle class="progress-preview" cx="22" cy="22" r="18" fill="none" stroke="var(--bg)" stroke-width="5" transform="rotate(-90 22 22)"/></svg>';
-      const stageNumber = dots.querySelector('.stage-number');
-      const progressRing = dots.querySelector('.progress-ring');
-      const progressPreview = dots.querySelector('.progress-preview');
+  // Full (re)render of a stroke — used by renderAll() only.
+  function drawStroke(stroke) {
+    const pts = stroke.points;
+    if (!pts.length) return;
 
-      /* ---------------------------------------------------------------
-         SKULL LAYOUT — counts follow EVOLVE_POINTS
-      --------------------------------------------------------------- */
-      const SKULL_SVG = '<svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg>';
+    applyStyle(stroke);
 
-      function skullCount(level) {
-          let k = 1;
-        for (let i = 0; i < EVOLVE_POINTS.length; i++) {
-          if (level >= EVOLVE_POINTS[i]) k = i + 1;
-        }
-        return Math.min(9, k);
-      }
+    if (pts.length === 1) {
+      ctx.beginPath();
+      ctx.arc(pts[0].x, pts[0].y, Math.max(stroke.width / 2, 0.5), 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
 
-      const SKULL_R    = [0, 52, 58, 62, 66, 70, 74, 77, 80];
-      const SKULL_SIZE = [10, 5.8, 5.1, 4.5, 4.0, 3.6, 3.3, 3.0, 2.8];
+    ctx.beginPath();
+    for (let i = 1; i < pts.length; i++) addSegment(pts, i, i > 1);
+    // FIX: close the gap between the last midpoint and the real end point
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.stroke();
+  }
 
-      function renderSkulls(force = false) {
-        const k = skullCount(lv);
-        if (k === lastSkulls && !force) return;
-        lastSkulls = k;
-        const scale = w.getBoundingClientRect().width / 250;
-        const R = SKULL_R[k - 1] * scale, size = SKULL_SIZE[k - 1] * 16 * scale;
-        let html = '';
-        for (let i = 0; i < k; i++) {
-          const ang = -Math.PI / 2 + i * 2 * Math.PI / k;
-          const x = Math.cos(ang) * R, y = Math.sin(ang) * R;
-          html += '<div class="skull" style="font-size:' + size.toFixed(1) + 'px;' +
-                  'transform:translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px);' +
-                  'animation-delay:' + (i * 0.27).toFixed(2) + 's">' + SKULL_SVG + '</div>';
-        }
-        skullsEl.innerHTML = html;
-      }
+  // Incremental draw: appends every not-yet-drawn segment in ONE path and
+  // issues a single stroke() per call (was: one stroke() per sample).
+  function drawTail(stroke) {
+    const pts = stroke.points;
+    const total = pts.length - 1;              // number of segments available
+    if (total <= stroke.drawn) return;
 
-      /* ---------------------------------------------------------------
-         STATE / RENDER
-      --------------------------------------------------------------- */
-      function save() {
-        store.setItem(SAVE_KEY, JSON.stringify({ coins: n, power: lv, muted }));
-      }
+    applyStyle(stroke);
+    ctx.beginPath();
+    for (let i = stroke.drawn + 1; i <= total; i++) {
+      addSegment(pts, i, i > stroke.drawn + 1);
+    }
+    ctx.stroke();
+    stroke.drawn = total;
+  }
 
-      function renderMute() {
-        m.innerHTML = muted
-          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6"/><path d="M17 9l6 6"/></svg>'
-          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
-      }
+  // Draws the final half-segment so the on-screen result matches drawStroke().
+  function capStroke(stroke) {
+    const pts = stroke.points;
+    if (pts.length < 2) return;
+    applyStyle(stroke);
+    const a = pts[pts.length - 2];
+    const b = pts[pts.length - 1];
+    ctx.beginPath();
+    ctx.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
 
-      function getTheme(level) {
-        const keys = Object.keys(THEMES).map(Number).sort((a, b) => a - b);
-        let theme = THEMES[1];
-        for (const k of keys) if (level >= k) theme = THEMES[k];
-        return theme;
-      }
+  function clearCanvas() {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
 
-      function applyTheme() {
-        const theme = getTheme(lv);
-        Object.entries(theme).forEach(([name, value]) => {
-          document.body.style.setProperty('--' + name, value);
-        });
-      }
+  function renderAll() {
+    clearCanvas();
+    for (const s of strokes) drawStroke(s);
+    ctx.globalCompositeOperation = 'source-over';
+  }
 
-      function flashUpgrade(awakened = false) {
-        const elements = awakened ? [ub] : [w, ub];
-        if (awakened) w.classList.remove('upgrade-flash');
-        elements.forEach(el => {
-          el.classList.remove('upgrade-flash');
-          void el.offsetWidth;
-          el.classList.add('upgrade-flash');
-          setTimeout(() => el.classList.remove('upgrade-flash'), 600);
-        });
-      }
+  function updateHistoryButtons() {
+    undoBtn.disabled = strokes.length === 0;
+    redoBtn.disabled = redoStrokes.length === 0;
+  }
 
-      function flashEvolution() {
-        stageNumber.classList.remove('evolving');
-        void stageNumber.offsetWidth;
-        stageNumber.classList.add('evolving');
-        setTimeout(() => stageNumber.classList.remove('evolving'), 900);
-        const rect = w.getBoundingClientRect();
-        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
-        skullsEl.classList.remove('evolving');
-        void skullsEl.offsetWidth;
-        skullsEl.classList.add('evolving');
-        w.classList.remove('evolving');
-        void w.offsetWidth;
-        w.classList.add('evolving');
-        setTimeout(() => {
-          skullsEl.classList.remove('evolving');
-          w.classList.remove('evolving');
-        }, 900);
-        burst(x, y);
-        const p = document.createElement('div');
-        p.className = 'p';
-        p.innerHTML = '<svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg> AWAKENED';
-        p.style.left = x + 'px';
-        p.style.top = rect.top + 'px';
-        p.style.transform = 'translateX(-50%)';
-        p.style.fontSize = '1.4rem';
-        document.body.appendChild(p);
-        setTimeout(() => p.remove(), 900);
-      }
+  function commitCurrent() {
+    if (current && current.points.length) {
+      capStroke(current);                    // FIX: finish the stroke properly
+      current.drawn = current.points.length - 1;
+      strokes.push(current);
+      redoStrokes.length = 0;
+      updateHistoryButtons();
+    }
+    current = null;
+    drawing = false;
+    activePointerId = null;
+  }
 
-      window.addEventListener('resize', () => renderSkulls(true));
+  function cancelCurrent() {
+    current = null;
+    drawing = false;
+    activePointerId = null;
+    lastPointer = null;
+    hideCursor();
+  }
 
-      function render() {
-        cn.textContent = n.toLocaleString('en-US', { maximumFractionDigits: 0 });
-        const maxed = lv >= MX;
+  function pushPoint(stroke, x, y) {
+    const pts = stroke.points;
+    const last = pts[pts.length - 1];
+    if (last && last.x === x && last.y === y) return false;
+    pts.push({ x, y });
+    return true;
+  }
 
-        pw.innerHTML = 'Power ' + F(P[lv - 1]) + (maxed ? '' : ' <span id="up">+' + F(P[lv] - P[lv - 1]) + '</span>');
+  undoBtn.addEventListener('click', () => {
+    if (drawing || !strokes.length) return;
+    redoStrokes.push(strokes.pop());
+    renderAll();
+    updateHistoryButtons();
+  });
 
-        const stageIndex = EVOLVE_POINTS.reduce((current, point, index) => lv >= point ? index : current, 0);
-        const stage = stageIndex + 1;
-        const start = stageIndex === 0 ? 0 : EVOLVE_POINTS[stageIndex];
-        const end = EVOLVE_POINTS[stageIndex + 1] || MX;
-        const progress = maxed ? 1 : clamp01((lv - start) / (end - start));
-        const nextSlice = !maxed && n >= C[lv - 1] ? 1 / (end - start) : 0;
-        const nextIsEvolution = EVOLVE_POINTS.includes(lv + 1);
-        const evolutionReady = !maxed && nextIsEvolution && n >= C[lv - 1];
-        stageNumber.textContent = stage;
-        stageNumber.classList.toggle('evolution-ready', evolutionReady);
-        const offset = ringCircumference * (1 - progress);
-        progressRing.setAttribute('stroke-dashoffset', offset);
-        const previewSlice = ringCircumference * nextSlice;
-        progressPreview.setAttribute('stroke-dasharray', previewSlice + ' ' + (ringCircumference - previewSlice));
-        progressPreview.setAttribute('stroke-dashoffset', offset);
-        progressPreview.classList.toggle('visible', previewSlice > 0);
-        dots.setAttribute('aria-label', 'Stage ' + stage + ', ' + Math.round(progress * 100) + '% progress');
+  redoBtn.addEventListener('click', () => {
+    if (drawing || !redoStrokes.length) return;
+    strokes.push(redoStrokes.pop());
+    renderAll();
+    updateHistoryButtons();
+  });
 
-        costEl.style.display = maxed ? 'none' : 'inline-flex';
-        ub.disabled = maxed || n < C[lv - 1];
-        if (!maxed) costN.textContent = F(C[lv - 1]);
+  function resize(force) {
+    const w = innerWidth;
+    const h = innerHeight;
+    if (!w || !h) return;
 
-        applyTheme();
-        renderSkulls();
-      }
+    const dpr = window.devicePixelRatio || 1;
+    // PERF: skip the expensive full re-render when nothing actually changed
+    // (mobile browsers fire resize constantly as the URL bar shows/hides).
+    if (!force && w === viewW && h === viewH && dpr === viewDpr) return;
 
-      /* ---------------------------------------------------------------
-         AMBIENT BACKGROUND
-      --------------------------------------------------------------- */
-      const AMBIENT = ['💀', '☠️', '️🩸', '🕸️', '🕷️', '️🧟'];
+    if (drawing) cancelCurrent();
 
-      function spawnAmbient() {
-        const count = 2 + Math.floor(Math.random() * 2);
-        for (let i = 0; i < count; i++) {
-          const el = document.createElement('div');
-          el.className = 'bg-animal';
-          const symbol = AMBIENT[Math.floor(Math.random() * AMBIENT.length)];
-          el.textContent = symbol;
-          el.style.left = Math.random() * 100 + 'vw';
-          el.style.top = Math.random() * 100 + 'vh';
-          el.style.fontSize = (1.5 + Math.random() * 3) + 'rem';
-          el.style.animationDelay = (Math.random() * 4) + 's';
-          el.style.animationDuration = (5 + Math.random() * 6) + 's';
-          bg.appendChild(el);
-          setTimeout(() => { if (el.parentNode) el.remove(); }, 12000);
-        }
-      }
-      spawnAmbient();
-      setInterval(spawnAmbient, 5000);
+    viewW = w; viewH = h; viewDpr = dpr;
 
-      /* ---------------------------------------------------------------
-         INPUT
-      --------------------------------------------------------------- */
-      function doClick(clientX, clientY) {
-        n += P[lv - 1];
-        save();
-        clickSound();
+    canvas.width  = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    canvas.style.width  = w + 'px';
+    canvas.style.height = h + 'px';
 
-        const rect = w.getBoundingClientRect();
-        const cx = clientX || rect.left + rect.width / 2;
-        const cy = clientY || rect.top + rect.height / 2;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        burst(cx, cy);
-        const p = document.createElement('div');
-        p.className = 'p';
-        p.innerHTML = '+' + F(P[lv - 1]) + ' <svg class="skull-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#skullGraphic"/></svg>';
-        p.style.left = cx + 'px';
-        p.style.top = cy + 'px';
-        p.style.transform = 'translate(-50%,-50%)';
-        document.body.appendChild(p);
-        setTimeout(() => p.remove(), 900);
-        render();
-      }
+    rect = canvas.getBoundingClientRect();
 
-      w.addEventListener('click', e => doClick(e.clientX, e.clientY));
+    renderAll();
+    hideCursor();
+  }
 
-      ub.addEventListener('click', () => {
-        if (lv < MX && n >= C[lv - 1]) {
-          n -= C[lv - 1];
-          lv++;
-          const awakened = EVOLVE_POINTS.includes(lv);
-          save();
-          upgradeSound();
-          render();
-          flashUpgrade(awakened);
-          if (awakened) { flashEvolution(); awakenSound(); }
-        }
-      });
+  function onResize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      resize();
+    });
+  }
 
-      m.addEventListener('click', () => { muted = !muted; save(); renderMute(); });
+  function setCursorSize(size) {
+    if (size === cursorSize) return;
+    cursorSize = size;
+    eraserCursor.style.width  = size + 'px';
+    eraserCursor.style.height = size + 'px';
+    const icon = Math.max(10, Math.round(size * 0.55));
+    eraserIcon.style.width  = icon + 'px';
+    eraserIcon.style.height = icon + 'px';
+  }
 
-      /* ---------------------------------------------------------------
-         RESET DIALOG
-      --------------------------------------------------------------- */
-      let resetStage = 0;
+  function showCursor(x, y) {
+    if (tool !== 'eraser') return;
+    setCursorSize(eraserWidth);
+    eraserCursor.style.transform =
+      `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
+    eraserCursor.classList.add('show');
+  }
 
-      function closeResetDialog() {
-        resetDialog.style.display = 'none';
-        resetStage = 0;
-        rt.focus();
-      }
+  function hideCursor() {
+    eraserCursor.classList.remove('show');
+  }
 
-      function resetProgress() {
-        resetSound();
-        closeResetDialog();
-        showLoading(() => {
-          n = 0; lv = 1; bg.innerHTML = '';
-          lastSkulls = 0;
-          save();
-          render();
-        }, 500, 1800, 'RESETTING...');
-      }
+  function syncThicknessUI() {
+    const isEraser = tool === 'eraser';
+    sizeInput.value = isEraser ? eraserWidthToPos(eraserWidth) : penWidthToPos(penWidth);
+    sizeVal.textContent = Math.round(activeWidth());
 
-      rt.addEventListener('click', () => {
-        resetStage = 1;
-        resetMessage.textContent = 'Are you sure you want to reset your progress?';
-        resetConfirm.textContent = 'Continue';
-        resetDialog.style.display = 'flex';
-        resetCancel.focus();
-      });
-      resetCancel.addEventListener('click', closeResetDialog);
-      resetConfirm.addEventListener('click', () => {
-        if (resetStage === 1) {
-          resetStage = 2;
-          resetMessage.textContent = 'This will permanently erase your progress. Continue?';
-          resetConfirm.textContent = 'Reset progress';
-          resetCancel.focus();
-          return;
-        }
-        if (resetStage === 2) resetProgress();
-      });
-      resetDialog.addEventListener('click', e => {
-        if (e.target === resetDialog) closeResetDialog();
-      });
-      document.addEventListener('keydown', e => {
-        if (resetDialog.style.display !== 'flex') return;
-        if (e.key === 'Escape') closeResetDialog();
-        if (e.key === 'Tab') {
-          e.preventDefault();
-          (document.activeElement === resetCancel ? resetConfirm : resetCancel).focus();
-        }
-      });
+    const key = isEraser ? 'eraser' : 'pen';
+    if (key !== scaleKey) {                 // PERF: don't rebuild DOM on every call
+      scaleKey = key;
+      scaleEl.innerHTML = SCALE_LABELS[key].map(v => `<span>${v}</span>`).join('');
+    }
+  }
 
-      /* ---------------------------------------------------------------
-         BOOT
-      --------------------------------------------------------------- */
-      renderMute();
-      showLoading(() => render());
-    })();
-  </script>
+  function setActiveToolUI() {
+    eraserBtn.classList.toggle('active', tool === 'eraser');
+    colorBtns.forEach(b => {
+      b.classList.toggle('active', tool === 'pen' && b.dataset.color === color);
+    });
+    canvas.classList.toggle('eraser', tool === 'eraser');
+  }
+
+  sizeInput.addEventListener('input', () => {
+    const p = Number(sizeInput.value);
+    if (tool === 'eraser') eraserWidth = eraserPosToWidth(p);
+    else                   penWidth    = penPosToWidth(p);
+
+    sizeVal.textContent = Math.round(activeWidth());
+
+    if (tool === 'eraser') {
+      setCursorSize(eraserWidth);
+      if (lastPointer) showCursor(lastPointer.x, lastPointer.y);
+    }
+  });
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!e.isPrimary) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (drawing) return;
+
+    rect = canvas.getBoundingClientRect();   // once per stroke, not per move
+
+    drawing = true;
+    activePointerId = e.pointerId;
+    lastPointer = { x: e.clientX, y: e.clientY };
+    current = { tool, color, width: activeWidth(), points: [pos(e)], drawn: 0 };
+
+    updateHistoryButtons();                  // redo is cleared only on commit
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+    drawStroke(current);
+    if (tool === 'eraser') showCursor(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!e.isPrimary) return;
+
+    const isActive = drawing && e.pointerId === activePointerId;
+
+    if (!drawing || isActive) {
+      lastPointer = { x: e.clientX, y: e.clientY };
+      if (tool === 'eraser') showCursor(e.clientX, e.clientY);
+    }
+
+    if (!isActive || !current) return;
+
+    const coalesced = typeof e.getCoalescedEvents === 'function'
+      ? e.getCoalescedEvents() : null;
+    const samples = coalesced && coalesced.length ? coalesced : [e];
+
+    let added = false;
+    for (const s of samples) {
+      const p = pos(s);
+      if (pushPoint(current, p.x, p.y)) added = true;
+    }
+
+    // PERF: one path + one stroke() per pointermove event instead of per sample
+    if (added) drawTail(current);
+  });
+
+  function stopDrawing(e) {
+    if (!drawing || e.pointerId !== activePointerId) return;
+    commitCurrent();
+
+    if (e.pointerType === 'touch') {
+      hideCursor();
+      lastPointer = null;
+    }
+  }
+
+  canvas.addEventListener('pointerup', stopDrawing);
+  canvas.addEventListener('pointercancel', stopDrawing);
+  canvas.addEventListener('lostpointercapture', stopDrawing);
+
+  canvas.addEventListener('pointerleave', e => {
+    if (drawing && e.pointerId === activePointerId) return;
+    if (e.pointerType !== 'mouse') return;
+    lastPointer = null;
+    hideCursor();
+  });
+
+  colorBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      color = btn.dataset.color;
+      tool = 'pen';
+      syncThicknessUI();
+      setActiveToolUI();
+      hideCursor();
+    });
+  });
+
+  eraserBtn.addEventListener('click', () => {
+    tool = tool === 'eraser' ? 'pen' : 'eraser';
+    syncThicknessUI();
+    setActiveToolUI();
+
+    if (tool === 'eraser' && lastPointer) showCursor(lastPointer.x, lastPointer.y);
+    else hideCursor();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    cancelCurrent();
+    strokes.length = 0;
+    redoStrokes.length = 0;
+    renderAll();
+    updateHistoryButtons();
+  });
+
+  fab.addEventListener('click', () => {
+    fab.classList.toggle('open');
+    panel.classList.toggle('open');
+  });
+
+  syncThicknessUI();
+  setActiveToolUI();
+  resize(true);
+  updateHistoryButtons();
+  addEventListener('resize', onResize);
+  addEventListener('orientationchange', () => resize(true));
+</script>
+
 </body>
 </html>
