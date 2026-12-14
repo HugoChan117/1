@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Whiteboard</title>
-<meta name="google-site-verification" content="ok43ZQXn09SJ_5AIEtFicdO2BWGf5dWrQ6QS2tJ4gPM" />
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -70,25 +69,59 @@
   .eraser-btn.active { background: #111; color: #fff; border-color: #111; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; }
 
   .color-btn:focus-visible, .eraser-btn:focus-visible,
-  .icon-btn:focus-visible, #fab:focus-visible {
-    outline: 2px solid #111; outline-offset: 2px;
-  }
+  .icon-btn:focus-visible, #fab:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
 
+  /* ---- Thickness row: slider + number beside it ---- */
   .thickness-row { display: flex; align-items: center; gap: 12px; }
   .slider-wrap { flex: 1; min-width: 0; }
-  input[type="range"] { width: 100%; margin: 0; accent-color: #111; height: 22px; cursor: pointer; }
-  .scale {
-    display: flex; justify-content: space-between;
-    font-size: 9px; color: #b5b5b5; padding: 2px 2px 0;
-    font-variant-numeric: tabular-nums;
+
+  .slider {
+    position: relative;
+    height: 20px;
+    cursor: pointer;
+    touch-action: none;
   }
+  .slider-bar {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    border-radius: 999px;
+    background: #ececec;
+    overflow: hidden;
+  }
+  .slider-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    border-radius: 999px;
+    background: #111;
+    will-change: width;
+  }
+  .slider-knob {
+    position: absolute;
+    top: 50%;
+    width: 20px; height: 20px;
+    margin: -10px 0 0 -10px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.35);
+    transition: transform .12s ease, box-shadow .12s ease;
+    will-change: left, transform;
+    pointer-events: none;
+  }
+  .slider:hover .slider-knob { transform: scale(1.08); }
+  .slider.dragging .slider-knob {
+    transform: scale(1.15);
+    box-shadow: 0 2px 8px rgba(0,0,0,.40);
+  }
+  .slider.dragging { cursor: grabbing; }
+
   .size-value {
-    min-width: 46px; height: 28px; padding: 0 10px;
+    min-width: 42px; height: 28px; padding: 0 10px;
     display: flex; align-items: center; justify-content: center;
     background: #f4f4f4; border-radius: 8px;
     font-size: 13px; font-weight: 600; color: #333;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    white-space: nowrap; flex-shrink: 0;
   }
 
   .actions { display: flex; gap: 8px; }
@@ -119,7 +152,7 @@
 </style>
 </head>
 <body>
- 
+
 <canvas id="board"></canvas>
 
 <div id="eraserCursor">
@@ -171,8 +204,12 @@
     <div class="section-title">Thickness</div>
     <div class="thickness-row">
       <div class="slider-wrap">
-        <input id="size" type="range" min="0" max="100" step="0.1" value="12.5">
-        <div class="scale" id="scale"><span>1</span><span>5</span><span>20</span></div>
+        <div id="size" class="slider" role="slider" aria-label="Thickness">
+          <div class="slider-bar">
+            <div class="slider-fill" id="sizeFill"></div>
+          </div>
+          <div class="slider-knob" id="sizeKnob"></div>
+        </div>
       </div>
       <div class="size-value" id="sizeVal">2</div>
     </div>
@@ -208,9 +245,10 @@
   const ctx          = canvas.getContext('2d');
   const eraserCursor = document.getElementById('eraserCursor');
   const eraserIcon   = eraserCursor.querySelector('svg');
-  const sizeInput    = document.getElementById('size');
+  const slider       = document.getElementById('size');
+  const sliderFill   = document.getElementById('sizeFill');
+  const sliderKnob   = document.getElementById('sizeKnob');
   const sizeVal      = document.getElementById('sizeVal');
-  const scaleEl      = document.getElementById('scale');
   const undoBtn      = document.getElementById('undo');
   const redoBtn      = document.getElementById('redo');
   const clearBtn     = document.getElementById('clear');
@@ -224,12 +262,12 @@
   const eraserPosToWidth = p => p <= 50 ? 20 + (p / 50) * 40 : 60 + ((p - 50) / 50) * 90;
   const eraserWidthToPos = w => w <= 60 ? ((w - 20) / 40) * 50 : 50 + ((w - 60) / 90) * 50;
 
-  const SCALE_LABELS = { pen: ['1', '5', '20'], eraser: ['20', '60', '150'] };
+  const ERASER_COLOR = '#8a8a8a';
+  const KNOB_RADIUS  = 10;   // must match .slider-knob width/2
 
   const strokes     = [];
   const redoStrokes = [];
 
-  let drawing         = false;
   let activePointerId = null;
   let current         = null;
   let lastPointer     = null;
@@ -237,27 +275,32 @@
   let cursorSize      = 0;
   let resizeRaf       = 0;
   let viewW = 0, viewH = 0, viewDpr = 0;
-  let scaleKey        = '';
 
   let color       = '#111111';
   let penWidth    = 2;
   let eraserWidth = 60;
   let tool        = 'pen';
 
+  let sliderPos = 12.5;
+  let sliderDragging = false;
+
   const activeWidth = () => tool === 'eraser' ? eraserWidth : penWidth;
   const pos = e => ({ x: e.clientX - rect.left, y: e.clientY - rect.top });
 
+  const appliedStyle = { gco: '', lw: 0, stroke: '', fill: '' };
+
   function applyStyle(stroke) {
     const isEraser = stroke.tool === 'eraser';
-    ctx.globalCompositeOperation = isEraser ? 'destination-out' : 'source-over';
-    ctx.lineWidth = stroke.width;
-    ctx.strokeStyle = isEraser ? '#000' : stroke.color;
-    ctx.fillStyle = ctx.strokeStyle;
-    ctx.lineCap = ctx.lineJoin = 'round';
+    const gco = isEraser ? 'destination-out' : 'source-over';
+    const lw  = stroke.width;
+    const col = isEraser ? '#000' : stroke.color;
+
+    if (appliedStyle.gco    !== gco) { ctx.globalCompositeOperation = gco; appliedStyle.gco    = gco; }
+    if (appliedStyle.lw     !== lw)  { ctx.lineWidth = lw;                 appliedStyle.lw     = lw; }
+    if (appliedStyle.stroke !== col) { ctx.strokeStyle = col;              appliedStyle.stroke = col; }
+    if (appliedStyle.fill   !== col) { ctx.fillStyle = col;                appliedStyle.fill   = col; }
   }
 
-  // Appends one smoothed segment to the current path.
-  // `connect` = true keeps the path continuous (better joins, fewer subpaths).
   function addSegment(pts, i, connect) {
     const p0 = pts[i - 1];
     const p1 = pts[i];
@@ -278,7 +321,6 @@
     ctx.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
   }
 
-  // Full (re)render of a stroke — used by renderAll() only.
   function drawStroke(stroke) {
     const pts = stroke.points;
     if (!pts.length) return;
@@ -294,17 +336,14 @@
 
     ctx.beginPath();
     for (let i = 1; i < pts.length; i++) addSegment(pts, i, i > 1);
-    // FIX: close the gap between the last midpoint and the real end point
     const last = pts[pts.length - 1];
     ctx.lineTo(last.x, last.y);
     ctx.stroke();
   }
 
-  // Incremental draw: appends every not-yet-drawn segment in ONE path and
-  // issues a single stroke() per call (was: one stroke() per sample).
   function drawTail(stroke) {
     const pts = stroke.points;
-    const total = pts.length - 1;              // number of segments available
+    const total = pts.length - 1;
     if (total <= stroke.drawn) return;
 
     applyStyle(stroke);
@@ -316,7 +355,6 @@
     stroke.drawn = total;
   }
 
-  // Draws the final half-segment so the on-screen result matches drawStroke().
   function capStroke(stroke) {
     const pts = stroke.points;
     if (pts.length < 2) return;
@@ -335,12 +373,18 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
+    appliedStyle.gco = 'source-over';
+    appliedStyle.lw = 0;
+    appliedStyle.stroke = '';
+    appliedStyle.fill = '';
   }
 
   function renderAll() {
     clearCanvas();
+    if (!strokes.length) return;
     for (const s of strokes) drawStroke(s);
     ctx.globalCompositeOperation = 'source-over';
+    appliedStyle.gco = 'source-over';
   }
 
   function updateHistoryButtons() {
@@ -350,20 +394,18 @@
 
   function commitCurrent() {
     if (current && current.points.length) {
-      capStroke(current);                    // FIX: finish the stroke properly
+      capStroke(current);
       current.drawn = current.points.length - 1;
       strokes.push(current);
       redoStrokes.length = 0;
       updateHistoryButtons();
     }
     current = null;
-    drawing = false;
     activePointerId = null;
   }
 
   function cancelCurrent() {
     current = null;
-    drawing = false;
     activePointerId = null;
     lastPointer = null;
     hideCursor();
@@ -378,14 +420,14 @@
   }
 
   undoBtn.addEventListener('click', () => {
-    if (drawing || !strokes.length) return;
+    if (activePointerId !== null || !strokes.length) return;
     redoStrokes.push(strokes.pop());
     renderAll();
     updateHistoryButtons();
   });
 
   redoBtn.addEventListener('click', () => {
-    if (drawing || !redoStrokes.length) return;
+    if (activePointerId !== null || !redoStrokes.length) return;
     strokes.push(redoStrokes.pop());
     renderAll();
     updateHistoryButtons();
@@ -397,11 +439,9 @@
     if (!w || !h) return;
 
     const dpr = window.devicePixelRatio || 1;
-    // PERF: skip the expensive full re-render when nothing actually changed
-    // (mobile browsers fire resize constantly as the URL bar shows/hides).
     if (!force && w === viewW && h === viewH && dpr === viewDpr) return;
 
-    if (drawing) cancelCurrent();
+    if (activePointerId !== null) cancelCurrent();
 
     viewW = w; viewH = h; viewDpr = dpr;
 
@@ -411,6 +451,7 @@
     canvas.style.height = h + 'px';
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = ctx.lineJoin = 'round';
 
     rect = canvas.getBoundingClientRect();
 
@@ -423,6 +464,14 @@
     resizeRaf = requestAnimationFrame(() => {
       resizeRaf = 0;
       resize();
+    });
+  }
+
+  function onOrientationChange() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      resize(true);
     });
   }
 
@@ -448,16 +497,73 @@
     eraserCursor.classList.remove('show');
   }
 
-  function syncThicknessUI() {
-    const isEraser = tool === 'eraser';
-    sizeInput.value = isEraser ? eraserWidthToPos(eraserWidth) : penWidthToPos(penWidth);
-    sizeVal.textContent = Math.round(activeWidth());
+  // Knob center travels within [KNOB_RADIUS, width - KNOB_RADIUS] so the knob's
+  // *edge* rests flush against the bar edge at 0 / 100.
+  // Fill extends to the knob's RIGHT edge (cx + KNOB_RADIUS) so the colored bar
+  // visually terminates under the ball's right rim.
+  function renderSlider() {
+    const w = slider.clientWidth;
+    const usable = Math.max(1, w - KNOB_RADIUS * 2);
+    const cx = KNOB_RADIUS + (sliderPos / 100) * usable;
+    sliderKnob.style.left  = cx + 'px';
+    sliderFill.style.width = (cx + KNOB_RADIUS) + 'px';
+    sizeVal.textContent    = Math.round(activeWidth());
+    slider.setAttribute('aria-valuenow', String(sliderPos));
+  }
 
-    const key = isEraser ? 'eraser' : 'pen';
-    if (key !== scaleKey) {                 // PERF: don't rebuild DOM on every call
-      scaleKey = key;
-      scaleEl.innerHTML = SCALE_LABELS[key].map(v => `<span>${v}</span>`).join('');
+  function syncSliderColor() {
+    sliderFill.style.background = tool === 'eraser' ? ERASER_COLOR : color;
+  }
+
+  function setSliderPos(p) {
+    sliderPos = Math.max(0, Math.min(100, p));
+    if (tool === 'eraser') eraserWidth = eraserPosToWidth(sliderPos);
+    else                   penWidth    = penPosToWidth(sliderPos);
+
+    renderSlider();
+
+    if (tool === 'eraser') {
+      setCursorSize(eraserWidth);
+      if (lastPointer) showCursor(lastPointer.x, lastPointer.y);
     }
+  }
+
+  function sliderPosFromEvent(e) {
+    const r = slider.getBoundingClientRect();
+    const usable = Math.max(1, r.width - KNOB_RADIUS * 2);
+    const x = Math.max(0, Math.min(usable, e.clientX - r.left - KNOB_RADIUS));
+    return (x / usable) * 100;
+  }
+
+  slider.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    sliderDragging = true;
+    slider.classList.add('dragging');
+    try { slider.setPointerCapture(e.pointerId); } catch (_) {}
+    setSliderPos(sliderPosFromEvent(e));
+  });
+
+  slider.addEventListener('pointermove', e => {
+    if (!sliderDragging) return;
+    setSliderPos(sliderPosFromEvent(e));
+  });
+
+  function endSliderDrag() {
+    if (!sliderDragging) return;
+    sliderDragging = false;
+    slider.classList.remove('dragging');
+  }
+  slider.addEventListener('pointerup', endSliderDrag);
+  slider.addEventListener('pointercancel', endSliderDrag);
+  slider.addEventListener('lostpointercapture', endSliderDrag);
+
+  function syncThicknessUI() {
+    sliderPos = tool === 'eraser'
+      ? eraserWidthToPos(eraserWidth)
+      : penWidthToPos(penWidth);
+    renderSlider();
+    syncSliderColor();
   }
 
   function setActiveToolUI() {
@@ -468,32 +574,17 @@
     canvas.classList.toggle('eraser', tool === 'eraser');
   }
 
-  sizeInput.addEventListener('input', () => {
-    const p = Number(sizeInput.value);
-    if (tool === 'eraser') eraserWidth = eraserPosToWidth(p);
-    else                   penWidth    = penPosToWidth(p);
-
-    sizeVal.textContent = Math.round(activeWidth());
-
-    if (tool === 'eraser') {
-      setCursorSize(eraserWidth);
-      if (lastPointer) showCursor(lastPointer.x, lastPointer.y);
-    }
-  });
-
   canvas.addEventListener('pointerdown', e => {
     if (!e.isPrimary) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (drawing) return;
+    if (activePointerId !== null) return;
 
-    rect = canvas.getBoundingClientRect();   // once per stroke, not per move
+    rect = canvas.getBoundingClientRect();
 
-    drawing = true;
     activePointerId = e.pointerId;
     lastPointer = { x: e.clientX, y: e.clientY };
     current = { tool, color, width: activeWidth(), points: [pos(e)], drawn: 0 };
 
-    updateHistoryButtons();                  // redo is cleared only on commit
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 
     drawStroke(current);
@@ -503,9 +594,9 @@
   canvas.addEventListener('pointermove', e => {
     if (!e.isPrimary) return;
 
-    const isActive = drawing && e.pointerId === activePointerId;
+    const isActive = activePointerId !== null && e.pointerId === activePointerId;
 
-    if (!drawing || isActive) {
+    if (activePointerId === null || isActive) {
       lastPointer = { x: e.clientX, y: e.clientY };
       if (tool === 'eraser') showCursor(e.clientX, e.clientY);
     }
@@ -522,12 +613,11 @@
       if (pushPoint(current, p.x, p.y)) added = true;
     }
 
-    // PERF: one path + one stroke() per pointermove event instead of per sample
     if (added) drawTail(current);
   });
 
   function stopDrawing(e) {
-    if (!drawing || e.pointerId !== activePointerId) return;
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
     commitCurrent();
 
     if (e.pointerType === 'touch') {
@@ -541,7 +631,7 @@
   canvas.addEventListener('lostpointercapture', stopDrawing);
 
   canvas.addEventListener('pointerleave', e => {
-    if (drawing && e.pointerId === activePointerId) return;
+    if (activePointerId !== null && e.pointerId === activePointerId) return;
     if (e.pointerType !== 'mouse') return;
     lastPointer = null;
     hideCursor();
@@ -579,12 +669,14 @@
     panel.classList.toggle('open');
   });
 
+  ctx.lineCap = ctx.lineJoin = 'round';
+
   syncThicknessUI();
   setActiveToolUI();
   resize(true);
   updateHistoryButtons();
   addEventListener('resize', onResize);
-  addEventListener('orientationchange', () => resize(true));
+  addEventListener('orientationchange', onOrientationChange);
 </script>
 
 </body>
